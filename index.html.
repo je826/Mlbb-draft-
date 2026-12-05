@@ -1,0 +1,311 @@
+
+
+
+  
+  
+  MLBB — демо для комментатора
+  
+    :root {
+      color-scheme: dark;
+      --bg: #0e1421;
+      --card: #182236;
+      --text: #f4f7ff;
+      --muted: #b8c5dc;
+      --line: #465674;
+      --blue: #82b7ff;
+      --red: #ff91a4;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+
+    main {
+      width: min(100%, 960px);
+      margin: auto;
+      padding: 16px;
+    }
+
+    h1 { font-size: clamp(1.7rem, 6vw, 2.4rem); }
+    h1, h2, h3, p { margin: 0 0 10px; }
+    .muted, footer { color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 16px 0;
+    }
+
+    button, select {
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #111b2d;
+      color: var(--text);
+      font: inherit;
+    }
+
+    button { cursor: pointer; }
+    button.primary { background: #254678; }
+
+    button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .card {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+    }
+
+    .broadcast {
+      border-top: 4px solid #98d7aa;
+      margin-bottom: 12px;
+    }
+
+    .teams {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .blue { border-top: 4px solid var(--blue); }
+    .red { border-top: 4px solid var(--red); }
+    .blue h2 { color: var(--blue); }
+    .red h2 { color: var(--red); }
+
+    .slot {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      margin: 6px 0;
+    }
+
+    .slot select { width: 100%; min-width: 0; }
+    .bans-title { margin-top: 14px; }
+    .add-ban { margin-top: 6px; }
+    #comment p:last-child { margin-bottom: 0; }
+    footer { margin-top: 14px; font-size: .9rem; }
+
+    @media (max-width: 600px) {
+      main { padding: 12px; }
+      .teams { grid-template-columns: 1fr; }
+    }
+  
+
+
+  
+    
+      Неофициальное демо · Mobile Legends: Bang Bang
+      # Драфт для комментатора
+      Отмечай подтверждённые пики и баны. Подсказки описывают
+        уже сделанный выбор, а не предлагают следующий ход.
+
+
+    
+
+    
+      Загрузить пример
+      Очистить драфт
+    
+
+    
+      Что сказать в эфире
+      
+      
+    
+
+    
+
+    
+      Ограниченный учебный список героев. Пример вымышленный.
+      Приложение не подключается к игре и не использует внешний API.
+    
+  
+
+  
+    "use strict";
+
+    const heroes = {
+      atlas: "Атлас", gord: "Горд", diggie: "Дигги",
+      layla: "Лейла", tigreal: "Тигрил", faramis: "Фарамис",
+      hilda: "Хильда", lukas: "Лукас", miya: "Мия",
+      alpha: "Альфа", barats: "Баратс", argus: "Аргус",
+      belerick: "Белерик", eudora: "Эйдора", nana: "Нана",
+      saber: "Сейбер", sun: "Сан", valir: "Валир"
+    };
+
+    const sides = ["blue", "red"];
+    const names = { blue: "Синие", red: "Красные" };
+    const other = side => side === "blue" ? "red" : "blue";
+    const entries = Object.entries(heroes)
+      .sort((a, b) => a[1].localeCompare(b[1], "ru"));
+
+    function emptyTeam() {
+      return { picks: Array(5).fill(""), bans: [""] };
+    }
+
+    function emptyDraft() {
+      return { blue: emptyTeam(), red: emptyTeam() };
+    }
+
+    let draft = emptyDraft();
+    let selectors = [];
+
+    const teams = document.getElementById("teams");
+    const comment = document.getElementById("comment");
+    const progress = document.getElementById("progress");
+
+    function add(parent, tag, text) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      parent.append(node);
+      return node;
+    }
+
+    function occupied(hero, current) {
+      if (!hero) return false;
+      return sides.some(side =>
+        ["picks", "bans"].some(kind =>
+          draft[side][kind].some((value, index) =>
+            value === hero &&
+            !(side === current.side && kind === current.kind &&
+              index === current.index)
+          )
+        )
+      );
+    }
+
+    function refreshOptions() {
+      for (const slot of selectors) {
+        for (const option of slot.select.options) {
+          const unavailable = occupied(option.value, slot);
+          option.disabled = unavailable;
+          option.textContent = option.value
+            ? heroes[option.value] + (unavailable ? " — недоступен" : "")
+            : "— Нет выбора —";
+        }
+        slot.select.value = draft[slot.side][slot.kind][slot.index];
+      }
+    }
+
+    function renderCommentary() {
+      const lines = [];
+      let confirmed = 0;
+
+      for (const side of sides) {
+        const own = draft[side].picks;
+        const foe = draft[other(side)].picks;
+        confirmed += own.filter(Boolean).length;
+
+        if (own.includes("atlas") && own.includes("gord")) {
+          lines.push(`${names[side]}: Атлас может стянуть несколько целей,
+            а Горд — накрыть их массовым уроном.`);
+        } else if (own.includes("atlas") && own.includes("layla")) {
+          lines.push(`${names[side]}: инициация Атласа может дать Лейле
+            время нанести урон с дистанции.`);
+        }
+
+        if (own.includes("diggie") &&
+            (foe.includes("atlas") || foe.includes("tigreal"))) {
+          const threats = ["atlas", "tigreal"]
+            .filter(hero => foe.includes(hero))
+            .map(hero => heroes[hero]).join(" и ");
+          lines.push(`${names[side]}: Дигги может помочь команде выйти
+            из массового контроля. У соперника есть ${threats}.`);
+        }
+      }
+
+      progress.textContent = `Подтверждено пиков: ${confirmed} из 10`;
+      comment.replaceChildren();
+
+      if (!lines.length) {
+        add(comment, "p", confirmed
+          ? "Для этих пиков пока нет готовой реплики в учебном наборе."
+          : "Добавь подтверждённые пики или загрузи учебный пример.");
+        return;
+      }
+
+      lines.slice(0, 2).forEach(line => add(comment, "p", line));
+    }
+
+    function makeSlot(parent, side, kind, index) {
+      const label = add(parent, "label");
+      label.className = "slot";
+      const title = `${kind === "picks" ? "Пик" : "Бан"} ${index + 1}`;
+      add(label, "span", title);
+
+      const select = add(label, "select");
+      select.setAttribute("aria-label", `${names[side]} — ${title}`);
+      select.add(new Option("— Нет выбора —", ""));
+      for (const [id, name] of entries) select.add(new Option(name, id));
+
+      const slot = { side, kind, index, select };
+      selectors.push(slot);
+
+      select.addEventListener("change", () => {
+        if (!occupied(select.value, slot)) {
+          draft[side][kind][index] = select.value;
+        }
+        refreshOptions();
+        renderCommentary();
+      });
+
+      return select;
+    }
+
+    function render() {
+      teams.replaceChildren();
+      selectors = [];
+
+      for (const side of sides) {
+        const card = add(teams, "section");
+        card.className = `card ${side}`;
+        add(card, "h2", names[side]);
+        add(card, "h3", "Подтверждённые пики");
+        draft[side].picks.forEach((_, i) => makeSlot(card, side, "picks", i));
+
+        add(card, "h3", "Баны").className = "bans-title";
+        const banSlots = add(card, "div");
+        draft[side].bans.forEach((_, i) => makeSlot(banSlots, side, "bans", i));
+
+        const more = add(card, "button", "+ Слот бана");
+        more.type = "button";
+        more.className = "add-ban";
+        more.addEventListener("click", () => {
+          const index = draft[side].bans.push("") - 1;
+          const select = makeSlot(banSlots, side, "bans", index);
+          refreshOptions();
+          select.focus();
+        });
+      }
+
+      refreshOptions();
+      renderCommentary();
+    }
+
+    document.getElementById("demo").addEventListener("click", () => {
+      draft = emptyDraft();
+      draft.red.picks[0] = "atlas";
+      draft.red.picks[1] = "gord";
+      render();
+    });
+
+    document.getElementById("reset").addEventListener("click", () => {
+      draft = emptyDraft();
+      render();
+    });
+
+    render();
+  
