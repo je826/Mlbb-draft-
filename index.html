@@ -1,222 +1,210 @@
-<h1>  Драфт MLBB — демо для эфира
-  
+<!DOCTYPE HTML>
+<script>
+"use strict";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const doc = document;
+  doc.documentElement.lang = "ru";
+  doc.title = "Драфт MLBB — демо для эфира";
+
+  function add(parent, tag, text) {
+    const node = doc.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    parent.appendChild(node);
+    return node;
+  }
+
+  const viewport = add(doc.head, "meta");
+  viewport.name = "viewport";
+  viewport.content = "width=device-width, initial-scale=1";
+  add(doc.head, "style", `
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      color-scheme: dark;
-      background: #101624;
-      color: #f0f4ff;
-      font: 16px/1.45 system-ui, sans-serif;
+      margin: 0; color-scheme: dark; background: #101624;
+      color: #f0f4ff; font: 16px/1.45 system-ui, sans-serif;
     }
     main { max-width: 860px; margin: auto; padding: 16px; }
+    h1, h2, p { margin: 0 0 10px; }
     h1 { font-size: 1.75rem; }
     h2 { font-size: 1.25rem; }
-    h1, h2, p { margin: 0 0 10px; }
     .muted { color: #b6c3db; }
     .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
     button, select {
-      min-height: 44px;
-      padding: 8px 10px;
-      border: 1px solid #546580;
-      border-radius: 8px;
-      background: #131e32;
-      color: inherit;
-      font: inherit;
+      min-height: 44px; padding: 8px 10px;
+      border: 1px solid #546580; border-radius: 8px;
+      background: #131e32; color: inherit; font: inherit;
     }
-    #example { background: #264b80; }
+    .example { background: #264b80; }
     .card {
-      min-width: 0;
-      padding: 14px;
-      border: 1px solid #546580;
-      border-radius: 12px;
-      background: #1b263a;
+      min-width: 0; padding: 14px; border: 1px solid #546580;
+      border-radius: 12px; background: #1b263a;
     }
     .air { margin-bottom: 12px; border-top: 4px solid #88d4ac; }
-    #teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .blue { border-top: 4px solid #80b8ff; }
     .red { border-top: 4px solid #ff889d; }
     label {
-      display: grid;
-      grid-template-columns: 4rem minmax(0, 1fr);
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
+      display: grid; grid-template-columns: 4rem minmax(0, 1fr);
+      align-items: center; gap: 8px; margin-bottom: 6px;
     }
     select { width: 100%; min-width: 0; }
     .bans { margin-top: 12px; }
     footer { margin-top: 14px; font-size: .875rem; }
     @media (max-width: 600px) {
-      #teams { grid-template-columns: 1fr; }
+      .teams { grid-template-columns: 1fr; }
     }
-  
+  `);
 
+  const main = add(doc.body, "main");
+  add(main, "h1", doc.title);
+  add(main, "p", "Отмечай уже сделанные пики и баны. Демо объясняет выбор команд, но не подсказывает следующий ход.").className = "muted";
 
+  const buttons = add(main, "div");
+  buttons.className = "buttons";
+  const example = add(buttons, "button", "Загрузить пример");
+  example.className = "example";
+  const reset = add(buttons, "button", "Очистить драфт");
 
-  # Драфт MLBB — демо для эфира
-  Отмечай уже сделанные пики и баны. Демо объясняет выбор команд, но не подсказывает следующий ход.
+  const air = add(main, "section");
+  air.className = "card air";
+  add(air, "h2", "Что сказать в эфире");
+  const progress = add(air, "p");
+  progress.className = "muted";
+  const comment = add(air, "div");
+  comment.setAttribute("aria-live", "polite");
 
-  
-    Загрузить пример
-    Очистить драфт
-  
+  const board = add(main, "div");
+  board.className = "teams";
+  add(main, "footer", "Неофициальное демо. Учебный список героев, без подключения к игре и внешним сервисам.").className = "muted";
 
-  
-    ## Что сказать в эфире
-    
-    
-  
+  const heroes = {
+    alpha: "Альфа", argus: "Аргус", atlas: "Атлас", barats: "Баратс",
+    belerick: "Белерик", valir: "Валир", gord: "Горд", diggie: "Дигги",
+    layla: "Лейла", lukas: "Лукас", miya: "Мия", nana: "Нана",
+    sun: "Сан", saber: "Сейбер", tigreal: "Тигрил", faramis: "Фарамис",
+    hilda: "Хильда", eudora: "Эйдора"
+  };
 
-  
-  Для работы демо нужно включить JavaScript.
+  const sides = ["blue", "red"];
+  const labels = { blue: "Синие", red: "Красные" };
+  const catalog = Object.entries(heroes)
+    .sort((a, b) => a[1].localeCompare(b[1], "ru"));
 
+  function emptyTeam() {
+    return { picks: Array(5).fill(""), bans: [""] };
+  }
 
-  Неофициальное демо. Учебный список героев, без подключения к игре и внешним сервисам.
+  function emptyDraft() {
+    return { blue: emptyTeam(), red: emptyTeam() };
+  }
 
+  let draft = emptyDraft();
+  let controls = [];
 
-
-"use strict";
-
-const heroes = {
-  alpha: "Альфа", argus: "Аргус", atlas: "Атлас", barats: "Баратс",
-  belerick: "Белерик", valir: "Валир", gord: "Горд", diggie: "Дигги",
-  layla: "Лейла", lukas: "Лукас", miya: "Мия", nana: "Нана",
-  sun: "Сан", saber: "Сейбер", tigreal: "Тигрил", faramis: "Фарамис",
-  hilda: "Хильда", eudora: "Эйдора"
-};
-
-const sides = ["blue", "red"];
-const labels = { blue: "Синие", red: "Красные" };
-const catalog = Object.entries(heroes)
-  .sort((a, b) => a[1].localeCompare(b[1], "ru"));
-const get = id => document.getElementById(id);
-
-function emptyTeam() {
-  return { picks: Array(5).fill(""), bans: [""] };
-}
-
-function emptyDraft() {
-  return { blue: emptyTeam(), red: emptyTeam() };
-}
-
-let draft = emptyDraft();
-let controls = [];
-
-function add(parent, tag, text) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  parent.appendChild(node);
-  return node;
-}
-
-function taken(id, slot) {
-  if (!id) return false;
-  return sides.some(side =>
-    ["picks", "bans"].some(kind =>
-      draft[side][kind].some((value, index) =>
-        value === id &&
-        !(side === slot.side && kind === slot.kind && index === slot.index)
+  function taken(id, slot) {
+    if (!id) return false;
+    return sides.some(side =>
+      ["picks", "bans"].some(kind =>
+        draft[side][kind].some((value, index) =>
+          value === id &&
+          !(side === slot.side && kind === slot.kind && index === slot.index)
+        )
       )
-    )
-  );
-}
-
-function refresh() {
-  for (const slot of controls) {
-    for (const option of slot.select.options) {
-      option.disabled = taken(option.value, slot);
-    }
-    slot.select.value = draft[slot.side][slot.kind][slot.index];
+    );
   }
 
-  const lines = [];
-  let count = 0;
-
-  for (const side of sides) {
-    const own = draft[side].picks;
-    const foe = draft[side === "blue" ? "red" : "blue"].picks;
-    count += own.filter(Boolean).length;
-
-    if (own.includes("atlas") && own.includes("gord")) {
-      lines.push(labels[side] + ": Атлас может стянуть нескольких врагов, а Горд — накрыть их массовым уроном.");
-    } else if (own.includes("atlas") && own.includes("layla")) {
-      lines.push(labels[side] + ": инициация Атласа может дать Лейле время нанести урон с дистанции.");
+  function refresh() {
+    for (const slot of controls) {
+      for (const option of slot.select.options) {
+        option.disabled = taken(option.value, slot);
+      }
+      slot.select.value = draft[slot.side][slot.kind][slot.index];
     }
 
-    if (own.includes("diggie") && (foe.includes("atlas") || foe.includes("tigreal"))) {
-      lines.push(labels[side] + ": Дигги может помочь команде пережить массовый контроль соперника.");
+    const lines = [];
+    let count = 0;
+    for (const side of sides) {
+      const own = draft[side].picks;
+      const foe = draft[side === "blue" ? "red" : "blue"].picks;
+      count += own.filter(Boolean).length;
+
+      if (own.includes("atlas") && own.includes("gord")) {
+        lines.push(labels[side] + ": Атлас может стянуть нескольких врагов, а Горд — накрыть их массовым уроном.");
+      } else if (own.includes("atlas") && own.includes("layla")) {
+        lines.push(labels[side] + ": инициация Атласа может дать Лейле время нанести урон с дистанции.");
+      }
+
+      if (own.includes("diggie") && (foe.includes("atlas") || foe.includes("tigreal"))) {
+        lines.push(labels[side] + ": Дигги может помочь команде пережить массовый контроль соперника.");
+      }
+    }
+
+    progress.textContent = "Подтверждено пиков: " + count + " из 10";
+    comment.textContent = "";
+    if (lines.length) {
+      lines.forEach(line => add(comment, "p", line));
+    } else {
+      add(comment, "p", count
+        ? "Для этих пиков пока нет реплики в учебном наборе."
+        : "Добавь пики вручную или нажми «Загрузить пример».");
     }
   }
 
-  get("progress").textContent = "Подтверждено пиков: " + count + " из 10";
-  const comment = get("comment");
-  comment.textContent = "";
-  if (lines.length) {
-    lines.forEach(line => add(comment, "p", line));
-  } else {
-    add(comment, "p", count
-      ? "Для этих пиков пока нет реплики в учебном наборе."
-      : "Добавь пики вручную или нажми «Загрузить пример».");
+  function makeSlot(parent, side, kind, index) {
+    const label = add(parent, "label");
+    const title = (kind === "picks" ? "Пик " : "Бан ") + (index + 1);
+    add(label, "span", title);
+    const select = add(label, "select");
+    select.setAttribute("aria-label", labels[side] + " — " + title);
+    select.add(new Option("— Нет выбора —", ""));
+    for (const [id, name] of catalog) select.add(new Option(name, id));
+
+    const slot = { side, kind, index, select };
+    controls.push(slot);
+    select.addEventListener("change", () => {
+      if (!taken(select.value, slot)) {
+        draft[side][kind][index] = select.value;
+      }
+      refresh();
+    });
+    return select;
   }
-}
 
-function makeSlot(parent, side, kind, index) {
-  const label = add(parent, "label");
-  const title = (kind === "picks" ? "Пик " : "Бан ") + (index + 1);
-  add(label, "span", title);
-  const select = add(label, "select");
-  select.setAttribute("aria-label", labels[side] + " — " + title);
-  select.add(new Option("— Нет выбора —", ""));
-  for (const [id, name] of catalog) select.add(new Option(name, id));
+  function render() {
+    board.textContent = "";
+    controls = [];
+    for (const side of sides) {
+      const card = add(board, "section");
+      card.className = "card " + side;
+      add(card, "h2", labels[side]);
+      draft[side].picks.forEach((_, i) => makeSlot(card, side, "picks", i));
 
-  const slot = { side, kind, index, select };
-  controls.push(slot);
-  select.addEventListener("change", () => {
-    if (!taken(select.value, slot)) {
-      draft[side][kind][index] = select.value;
+      add(card, "p", "Баны").className = "bans";
+      const bans = add(card, "div");
+      draft[side].bans.forEach((_, i) => makeSlot(bans, side, "bans", i));
+      const more = add(card, "button", "+ Слот бана");
+      more.addEventListener("click", () => {
+        const i = draft[side].bans.push("") - 1;
+        const select = makeSlot(bans, side, "bans", i);
+        refresh();
+        select.focus();
+      });
     }
     refresh();
-  });
-  return select;
-}
-
-function render() {
-  const board = get("teams");
-  board.textContent = "";
-  controls = [];
-
-  for (const side of sides) {
-    const card = add(board, "section");
-    card.className = "card " + side;
-    add(card, "h2", labels[side]);
-    draft[side].picks.forEach((_, i) => makeSlot(card, side, "picks", i));
-
-    add(card, "p", "Баны").className = "bans";
-    const bans = add(card, "div");
-    draft[side].bans.forEach((_, i) => makeSlot(bans, side, "bans", i));
-    const more = add(card, "button", "+ Слот бана");
-    more.type = "button";
-    more.addEventListener("click", () => {
-      const i = draft[side].bans.push("") - 1;
-      const select = makeSlot(bans, side, "bans", i);
-      refresh();
-      select.focus();
-    });
   }
 
-  refresh();
-}
+  example.addEventListener("click", () => {
+    draft = emptyDraft();
+    draft.red.picks[0] = "atlas";
+    draft.red.picks[1] = "gord";
+    render();
+  });
 
-get("example").addEventListener("click", () => {
-  draft = emptyDraft();
-  draft.red.picks[0] = "atlas";
-  draft.red.picks[1] = "gord";
+  reset.addEventListener("click", () => {
+    draft = emptyDraft();
+    render();
+  });
+
   render();
 });
-
-get("reset").addEventListener("click", () => {
-  draft = emptyDraft();
-  render();
-});
-
-render(); </h1>
-
+</script>
