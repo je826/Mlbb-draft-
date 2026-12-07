@@ -47,21 +47,41 @@
   function takenIds() { return new Set(sides.flatMap(side => [...picks(side), ...draft[side].bans.filter(Boolean)])); }
   function emptyTeam() { return { picks: Array(5).fill(""), bans: [""] }; }
 
-  function renderBuild(parent, build) {
+  function renderBuild(parent, hero, build, expanded = false) {
     if (!build) {
-      add(parent, "p", "По выбранной позиции нет полной сборки.", "muted small");
+      add(parent, "p", "По выбранной позиции нет рекомендаций.", "muted small");
       return;
     }
-    const [lane, rank, items] = build;
-    const source = rank === "adapted"
-      ? `Адаптированный гайд: вместо удалённого предмета — «${byItem.get("brute-force-breastplate").nameRu}».`
-      : `Сборка из гайда игроков · ${ranks[rank]}.`;
-    add(parent, "p", `${lanes[lane]} · ${source}`, "muted small");
-    const list = add(parent, "ol", undefined, "chips items");
-    items.forEach((id, i) => {
+    const [lane, rank, items, origin] = build;
+    const source = origin === "measured" ? "Популярное ядро из выборки MLBBDex" : "Ядро из гайда MLBBDex";
+    const rankName = rank === "all" ? "все ранги" : ranks[rank];
+    add(parent, "p", `${lanes[lane]} · ${source} · ${rankName}.`, "muted small");
+    const list = add(parent, "ol", undefined, "chips items build-core");
+    for (const [index, id] of items.entries()) {
       const item = byItem.get(id);
-      add(list, "li", `${i + 1}. ${item.nameRu}`).title = item.nameEn;
-    });
+      add(list, "li", `${index + 1}. ${item.nameRu}`).title = item.nameEn;
+    }
+    const choices = add(parent, "details", undefined, "build-options");
+    choices.open = expanded;
+    add(choices, "summary", "Что докупить под матч");
+    add(choices, "p", "Это варианты, не готовая сборка на шесть слотов. Если уже не хватает защиты или снижения лечения, купи подходящий предмет раньше третьего — не жди завершения ядра.", "muted small");
+    const available = situationalBuild(hero, build);
+    for (const note of available.notes) add(choices, "p", note, "muted small");
+    const situational = add(choices, "dl", undefined, "build-choices");
+    for (const { id, when, text } of available.options) {
+      const row = add(situational, "div");
+      add(row, "dt", when);
+      const item = byItem.get(id);
+      const description = add(row, "dd");
+      add(description, "strong", item.nameRu).title = item.nameEn;
+      description.append(` — ${text}`);
+    }
+    const boots = add(choices, "p", "Ботинки — отдельно от ядра. ", "muted small");
+    for (const [index, [id, reason]] of BUILD_BOOTS.entries()) {
+      const item = byItem.get(id);
+      add(boots, "strong", item.nameRu).title = item.nameEn;
+      boots.append(` — ${reason}${index === BUILD_BOOTS.length - 1 ? "." : "; "}`);
+    }
   }
 
   function openProfile(id, lane) {
@@ -187,8 +207,8 @@
     }
     const container = $("profile-build");
     container.replaceChildren();
-    add(container, "h3", `Рекомендуемая сборка · ${heroName(id)}`);
-    renderBuild(container, builds.find(([lane]) => lane === laneInput.value));
+    add(container, "h3", `Три основных предмета · ${heroName(id)}`);
+    renderBuild(container, id, builds.find(([lane]) => lane === laneInput.value), true);
     if (!resetLane) return;
 
     const grid = $("profile-matchups");
@@ -256,9 +276,9 @@
     if (isCounter) {
       const preview = add(card, "details");
       preview.open = first;
-      add(preview, "summary", "Рекомендуемая сборка");
+      add(preview, "summary", "Три основных предмета");
       const builds = MLBB_ADVISOR.builds[id];
-      renderBuild(preview, lane ? builds.find(([position]) => position === lane) : builds[0]);
+      renderBuild(preview, id, lane ? builds.find(([position]) => position === lane) : builds[0]);
     }
     const actions = add(card, "div", undefined, "actions");
     const pick = button(actions, "Взять в пик", () => applyPick(side, id, lane));

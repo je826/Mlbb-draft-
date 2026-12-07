@@ -111,3 +111,10 @@ footer { margin-top: 16px; }
 .guide-tips ol { padding-left: 24px; margin-bottom: 0; }
 .guide-tips li + li { margin-top: 5px; }
 @media (max-width: 620px) { .guide-grid { grid-template-columns: 1fr; } }
+
+.build-core { margin-bottom: 10px; }
+.build-options > summary { color: var(--blue); font-weight: 650; margin-bottom: 8px; }
+.build-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 8px; margin: 10px 0; }
+.build-choices > div { padding: 9px 11px; background: var(--inset); border: 1px solid var(--line); border-radius: 8px; }
+.build-choices dt { color: var(--mint); font-weight: 700; margin-bottom: 3px; }
+.build-choices dd { margin: 0; font-size: .875rem; }

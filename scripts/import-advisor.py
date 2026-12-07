@@ -33,6 +33,7 @@ def compact(value):
 def build_snapshot(heroes, stats, revision, patch):
     item_rows = catalog_rows('items')
     item_id = {row['nameEn'].lower(): row['id'] for row in item_rows if row['tier'] == 3}
+    boots = {row['id'] for row in item_rows if 'movement' in row['categories']}
     ids = {row['id'] for row in catalog_rows('heroes')}
     lanes = {hero['slug']: hero['lanes'] for hero in heroes}
     if set(lanes) != ids:
@@ -88,26 +89,32 @@ def build_snapshot(heroes, stats, revision, patch):
     for hero, positions in sorted(lanes.items()):
         builds[hero] = []
         for lane in positions:
+            measured = stats['builds'].get(hero, {}).get(lane, {})
             guides = stats['guides'].get(hero, {}).get(lane, {})
+            # Prefer an actual three-piece core, over taking the first three slots
+            # of a longer published setup. Never count boots or removed items.
             for rank in RANKS:
-                guide = guides.get(rank)
-                if not guide:
+                rows = sorted(measured.get(rank, []), key=lambda row: row['pickRate'], reverse=True)
+                for row in rows:
+                    items = [item_id.get(item_key(name)) for name in row['items']]
+                    if len(items) == len(set(items)) == 3 and all(items) and not (boots & set(items)):
+                        builds[hero].append([lane, rank, items, 'measured'])
+                        break
+                else:
                     continue
-                items = [item_id.get(item_key(name)) for name in guide['items']]
-                if len(items) == len(set(items)) == 6 and all(items):
-                    builds[hero].append([lane, rank, items])
-                    break
+                break
             else:
-                # The Barats EXP guide in this snapshot used a removed item. Replace
-                # just that slot with a common Barats EXP core item and mark it adapted.
-                guide = guides.get('all')
-                if (hero, lane) == ('barats', 'Exp') and guide and 'Twilight Armor (Discarded)' in guide['items']:
-                    items = [item_id.get(item_key(name if name != 'Twilight Armor (Discarded)' else 'Brute Force Breastplate'))
-                             for name in guide['items']]
-                    if len(items) == len(set(items)) == 6 and all(items):
-                        builds[hero].append([lane, 'adapted', items])
+                for rank in RANKS:
+                    guide = guides.get(rank)
+                    if not guide:
                         continue
-                raise ValueError(f'Нет полной сборки из локального каталога: {hero} / {lane}')
+                    guide_ids = (item_id.get(item_key(name)) for name in guide['items'])
+                    items = list(dict.fromkeys(item for item in guide_ids if item and item not in boots))[:3]
+                    if len(items) == 3:
+                        builds[hero].append([lane, rank, items, 'guide'])
+                        break
+                else:
+                    raise ValueError(f'Нет трёх основных предметов: {hero} / {lane}')
 
     return {
         'source': revision,
