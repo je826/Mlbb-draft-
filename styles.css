@@ -103,3 +103,11 @@ footer { margin-top: 16px; }
 .editorial-grid h4 { margin-bottom: 5px; }
 .editorial-grid .chips { margin: 0; }
 .pro-takeaway { background: var(--inset); border-left: 3px solid #efc676; padding: 10px 12px; border-radius: 6px; }
+
+.profile-guide:not(:empty) { padding: clamp(12px, 2vw, 18px); margin-bottom: 18px; border: 1px solid var(--line); border-top: 3px solid var(--mint); background: var(--inset); border-radius: 10px; }
+.guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.profile-guide h4 { color: var(--mint); margin-bottom: 4px; }
+.guide-tips { border-top: 1px solid var(--line); padding-top: 9px; }
+.guide-tips ol { padding-left: 24px; margin-bottom: 0; }
+.guide-tips li + li { margin-top: 5px; }
+@media (max-width: 620px) { .guide-grid { grid-template-columns: 1fr; } }

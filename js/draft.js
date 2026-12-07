@@ -158,10 +158,29 @@
     renderMeta();
   }
 
+  function renderGuide(id) {
+    const guide = MLBB_HERO_GUIDES[id];
+    const container = $("profile-guide");
+    container.replaceChildren();
+    if (!guide) return;
+    add(container, "h3", `Краткий гайд · ${heroName(id)}`);
+    const grid = add(container, "div", undefined, "guide-grid");
+    for (const [title, text] of [["Зачем брать", guide.pick], ["Что делать по карте", guide.map]]) {
+      const card = add(grid, "section");
+      add(card, "h4", title);
+      add(card, "p", text);
+    }
+    const tips = add(container, "section", undefined, "guide-tips");
+    add(tips, "h4", "Фишки героя");
+    const list = add(tips, "ol");
+    for (const tip of guide.tips) add(list, "li", tip);
+  }
+
   function renderProfile(resetLane, preferredLane) {
     const id = heroInput.value;
     const builds = MLBB_ADVISOR.builds[id] ?? [];
     if (resetLane) {
+      renderGuide(id);
       laneInput.replaceChildren(...builds.map(([lane]) => new Option(lanes[lane], lane)));
       if (builds.some(([lane]) => lane === preferredLane)) laneInput.value = preferredLane;
       laneInput.disabled = builds.length < 2;
@@ -416,6 +435,7 @@
   $("reset").addEventListener("click", () => start(false));
   for (const id of heroIds) heroInput.add(new Option(heroName(id), id));
   heroInput.value = "diggie";
+  $("guide-coverage").textContent = `Гайды на всех героев: ${Object.keys(MLBB_HERO_GUIDES).length} · доступны без драфта`;
   const date = MLBB_ADVISOR.date.split("-").reverse().join(".");
   $("snapshot").textContent = `Патч ${MLBB_ADVISOR.patch.version} · снимок ${date} · все ранги`;
   initMeta(date);
