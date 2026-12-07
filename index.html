@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Драфт MLBB — контрпики, сборки и мета по линиям</title>
-  <link rel="stylesheet" href="styles.css">
-  <script defer src="data/heroes.js"></script>
-  <script defer src="data/hero-guides.js"></script>
-  <script defer src="data/items.js"></script>
-  <script defer src="data/advisor.js"></script>
-  <script defer src="data/pro-meta.js"></script>
-  <script defer src="data/pro-archive.js"></script>
-  <script defer src="js/advisor.js"></script>
-  <script defer src="js/meta.js"></script>
-  <script defer src="js/builds.js"></script>
-  <script defer src="js/draft.js"></script>
+  <link rel="stylesheet" href="styles.css?v=d54a2726ff24">
+  <script defer src="data/heroes.js?v=3500d6147540"></script>
+  <script defer src="data/hero-guides.js?v=c3a1a59be388"></script>
+  <script defer src="data/items.js?v=a0bdcb92bb34"></script>
+  <script defer src="data/advisor.js?v=7019fb3afd79"></script>
+  <script defer src="data/pro-meta.js?v=7412aed37dd0"></script>
+  <script defer src="data/pro-archive.js?v=0447600f985e"></script>
+  <script defer src="js/advisor.js?v=9ce7f8ea7d0f"></script>
+  <script defer src="js/meta.js?v=cd8ed31affbf"></script>
+  <script defer src="js/builds.js?v=68e874abd51e"></script>
+  <script defer src="js/draft.js?v=e1643ef16b2c"></script>
 </head>
 <body>
   <main>
@@ -27,7 +27,7 @@
         <button id="reset" type="button">Очистить драфт</button>
         <a class="button-link" href="#pro-meta">ПРО-мета ↓</a>
         <a class="button-link" href="#meta">Мета рейтинга ↓</a>
-        <a class="button-link" href="#profile">Гайды героев ↓</a>
+        <a class="button-link featured-link" href="#profile">Сборки героев: 3 предмета ↓</a>
       </div>
     </header>
 
@@ -140,15 +140,15 @@
 
     <section class="card profile" id="profile" aria-labelledby="profile-heading">
       <div class="section-heading">
-        <h2 id="profile-heading" tabindex="-1">Справочник героев</h2>
+        <h2 id="profile-heading" tabindex="-1">Сборки и гайды героев</h2>
         <p class="muted small" id="guide-coverage">Доступен даже без пиков</p>
       </div>
       <div class="filters">
         <label>Герой<select id="profile-hero"></select></label>
         <label>Позиция для сборки<select id="profile-lane"></select></label>
       </div>
-      <div id="profile-guide" class="profile-guide"></div>
       <div id="profile-build"></div>
+      <div id="profile-guide" class="profile-guide"></div>
       <div id="profile-matchups" class="grid profile-matchups"></div>
     </section>
 
@@ -158,7 +158,7 @@
     </section>
     <p id="announcement" class="sr-only" role="status"></p>
     <footer class="muted">Неофициальный помощник. Статистика пар не гарантирует победу, а сборки из гайдов можно менять под матч. <a id="source-link" href="https://github.com/achedon12/mlbb">Источник: MLBBDex</a>.</footer>
-    <noscript>Для работы доски драфта включи JavaScript.</noscript>
+    <noscript>Включи JavaScript, чтобы загрузить сборки героев и доску драфта.</noscript>
   </main>
 </body>
 </html>

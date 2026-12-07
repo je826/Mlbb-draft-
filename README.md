@@ -83,3 +83,7 @@ MLBBDex, затем запустите `python3 scripts/import-advisor.py heroes
 ### Краткие гайды (`#profile`)
 
 `data/hero-guides.js` содержит отдельный русский мини-гайд для каждого из 133 героев: когда героя стоит взять, как играть по карте и две практические фишки. Гайды открываются через справочник без драфта, а также из профилей рекомендаций и обеих таблиц меты. Тексты — редакционные подсказки, а не статистика или цитаты про-игроков. Механики недавних обновлений сверены по [2.2.23](https://liquipedia.net/mobilelegends/Patch_2.2.23), [2.2.16](https://liquipedia.net/mobilelegends/Patch_2.2.16), [реворку Эйдоры](https://liquipedia.net/mobilelegends/Patch_2.1.47) и описаниям героев (например, [Хирара](https://timesaver.gg/blog/mobile-legends-hirara-build-guide) и [Обсидия](https://metammo.com/mobile-legends-guide/heroes/obsidia)). Тест проверяет покрытие каталога и наличие всех полей при обновлении состава героев.
+
+Перед публикацией после правок CSS или JS запустите `python3 scripts/version-assets.py`.
+Скрипт ставит хеши в ссылки на ресурсы `index.html`, чтобы браузер не смешивал новую
+страницу со старыми файлами. `python3 scripts/version-assets.py --check` проверяет хеши.

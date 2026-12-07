@@ -118,3 +118,5 @@ footer { margin-top: 16px; }
 .build-choices > div { padding: 9px 11px; background: var(--inset); border: 1px solid var(--line); border-radius: 8px; }
 .build-choices dt { color: var(--mint); font-weight: 700; margin-bottom: 3px; }
 .build-choices dd { margin: 0; font-size: .875rem; }
+.featured-link { border-color: var(--mint); color: var(--mint); }
+#profile-build { margin-bottom: 18px; }
