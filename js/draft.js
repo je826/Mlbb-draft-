@@ -70,6 +70,60 @@
     $("profile-heading").focus();
   }
 
+  function initProMeta() {
+    const { patch, events, editorial, checkedAt } = MLBB_PRO_META;
+    const tournament = $("pro-event");
+    const lane = $("pro-lane");
+    const sort = $("pro-sort");
+    const archive = new Map(MLBB_PRO_ARCHIVE.map(event => [event.id, event]));
+    const active = new Map(events.map(event => [event.id, event]));
+    const formatter = new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+    const date = value => formatter.format(new Date(value));
+    const percent = (count, total) => `${percentage.format(100 * count / total)} %`;
+
+    for (const [label, list] of [[`Патч ${patch}`, active], ["Архив MPL", archive]]) {
+      const group = add(tournament, "optgroup");
+      group.label = label;
+      for (const event of list.values()) group.append(new Option(event.name, event.id));
+    }
+    for (const [id, name] of Object.entries(lanes)) lane.add(new Option(name, id));
+    $("pro-editorial-source").href = editorial.source;
+    $("pro-editorial-source").textContent = `${editorial.name} · ${date(editorial.date)} · статья и методика`;
+    for (const [id, heroes] of Object.entries(editorial.lanes)) {
+      const group = add($("pro-editorial"), "section");
+      add(group, "h4", lanes[id]);
+      const chips = add(group, "div", undefined, "chips");
+      for (const hero of heroes) button(chips, heroName(hero), () => openProfile(hero, id), "inline-link");
+    }
+
+    function renderPro() {
+      const current = active.get(tournament.value);
+      const event = current ?? archive.get(tournament.value);
+      const rows = rankProDraft(event.stats, MLBB_ADVISOR.builds, lane.value, sort.value);
+      $("pro-patch").textContent = current ? `Текущий патч ${patch}` : `Архив · ${event.patch}`;
+      $("pro-count").textContent = `${event.stage} · ${date(event.from)} — ${date(event.to)} · карт: ${event.games} · героев: ${rows.length}`;
+      $("pro-source").href = event.source;
+      $("pro-checked").textContent = ` · проверено ${date(checkedAt)}`;
+      $("pro-table-wrap").hidden = !rows.length;
+      const tbody = $("pro-rows");
+      tbody.replaceChildren();
+      rows.forEach((row, index) => {
+        const tr = add(tbody, "tr");
+        add(tr, "td", String(index + 1));
+        const name = add(tr, "th");
+        name.scope = "row";
+        button(name, heroName(row.id), () => openProfile(row.id, lane.value), "inline-link");
+        add(tr, "td", `${row.picks}/${event.games} · ${percent(row.picks, event.games)}`);
+        add(tr, "td", `${row.bans}/${event.games} · ${percent(row.bans, event.games)}`);
+        add(tr, "td", percent(row.presence, event.games));
+        const win = add(tr, "td", row.picks ? `${row.wins}/${row.picks} · ${percent(row.wins, row.picks)}` : "—");
+        if (row.picks > 0 && row.picks < 5) add(win, "span", "Малая выборка", "rare muted");
+      });
+    }
+    for (const control of [tournament, lane, sort]) control.addEventListener("change", renderPro);
+    renderPro();
+  }
+
   function renderMeta() {
     const rows = rankLane(MLBB_ADVISOR.rankings[metaRank.value], MLBB_ADVISOR.builds, metaLane.value, metaSort.value);
     const tbody = $("meta-rows");
@@ -93,7 +147,7 @@
 
   function initMeta(date) {
     const patch = MLBB_ADVISOR.patch;
-    $("meta-patch").textContent = `Патч ${patch.version} · замер ${date}`;
+    $("meta-patch").textContent = `Снимок ${date} · live-патч ${patch.version}`;
     $("patch-link").href = patch.url;
     for (const [id, text] of patch.items) add($("patch-items"), "li", `${byItem.get(id).nameRu}: ${text}`);
     for (const [id, name] of Object.entries(lanes)) metaLane.add(new Option(name, id));
@@ -365,6 +419,7 @@
   const date = MLBB_ADVISOR.date.split("-").reverse().join(".");
   $("snapshot").textContent = `Патч ${MLBB_ADVISOR.patch.version} · снимок ${date} · все ранги`;
   initMeta(date);
+  initProMeta();
   $("source-link").href = `https://github.com/achedon12/mlbb/blob/${MLBB_ADVISOR.source}/src/data/game/statistics.json`;
   start(false);
 })();

@@ -8,6 +8,8 @@
   <script defer src="data/heroes.js"></script>
   <script defer src="data/items.js"></script>
   <script defer src="data/advisor.js"></script>
+  <script defer src="data/pro-meta.js"></script>
+  <script defer src="data/pro-archive.js"></script>
   <script defer src="js/advisor.js"></script>
   <script defer src="js/meta.js"></script>
   <script defer src="js/draft.js"></script>
@@ -21,7 +23,8 @@
       <div class="actions">
         <button id="example" class="primary" type="button">Загрузить пример</button>
         <button id="reset" type="button">Очистить драфт</button>
-        <a class="button-link" href="#meta">Мета по линиям ↓</a>
+        <a class="button-link" href="#pro-meta">ПРО-мета ↓</a>
+        <a class="button-link" href="#meta">Мета рейтинга ↓</a>
       </div>
     </header>
 
@@ -56,12 +59,59 @@
       </div>
     </section>
 
+    <section class="card meta pro-meta" id="pro-meta" aria-labelledby="pro-heading">
+      <div class="section-heading">
+        <h2 id="pro-heading">ПРО-мета: выбор киберспортсменов</h2>
+        <p class="patch-badge" id="pro-patch"></p>
+      </div>
+      <p class="muted small">Основной ориентир — реальные турнирные пики и баны, а не общий винрейт. Архивные турниры переключаются отдельно и не влияют на текущую мету.</p>
+      <p class="pro-takeaway"><strong>На что смотреть в 2.2.23:</strong> в группе ML Masters Series Фрея и Маша получили по 26 банов на 28 карт. Уранус (18) и Нолан (17) лидировали по пикам. Для выбора героя на свою линию отфильтруйте позицию; для банов переключите сортировку. Это приоритеты одного турнира, не универсальный список банов.</p>
+      <div class="filters">
+        <label>Турнир<select id="pro-event"></select></label>
+        <label>Позиция<select id="pro-lane"><option value="">Все позиции</option></select></label>
+        <label>Сортировка<select id="pro-sort"><option value="presence">По пикам и банам</option><option value="picks">По пикам</option><option value="bans">По банам</option><option value="winRate">По доле побед</option></select></label>
+      </div>
+      <p id="pro-count" class="muted small" role="status"></p>
+      <div class="table-scroll" id="pro-table-wrap" role="region" tabindex="0" aria-label="Статистика турнирных пиков и банов">
+        <table class="meta-table">
+          <thead><tr><th scope="col">№</th><th scope="col">Герой</th><th scope="col">Пики / карты</th><th scope="col">Баны / карты</th><th scope="col">Присутствие</th><th scope="col">Победы / пики</th></tr></thead>
+          <tbody id="pro-rows"></tbody>
+        </table>
+      </div>
+      <p class="muted small">Присутствие — доля карт, на которых героя взяли или забанили. Фильтр позиции использует рекомендации справочника, а не фактические роли игроков на турнире. Винрейт при менее чем пяти пиках отмечен как малая выборка.</p>
+      <p class="muted small"><a id="pro-source">Турнирные данные: Liquipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a><span id="pro-checked"></span></p>
+      <details>
+        <summary>Связки и проверка на другом турнире</summary>
+        <ul class="small">
+          <li><strong>Уранус + Нолан:</strong> 8 карт в одной команде, 5 побед в группе ML Masters Series S2. Уранус + Лилия и Уранус + Эйдора: по 5 карт и 3 победы.</li>
+          <li><strong>Калеа против Урануса:</strong> команда Калеа выиграла 5 из 5 встреч. Это наблюдение, не доказанный контрпик: результат зависит и от команд, и от остальных героев.</li>
+          <li><strong>GG Gaming Festival, Мьянма (2.2.23):</strong> Калеа появилась во всех 22 картах (12 пиков, 10 банов); Аулуса взяли 14 раз и забанили 4 раза. В ML Masters Series Аулуса чаще банили (16), чем брали (5). Не объединяем эти турниры в один рейтинг.</li>
+        </ul>
+        <p class="small"><a href="https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2/Statistics/Group_Stage">Связки ML Masters Series</a> · <a href="https://liquipedia.net/mobilelegends/GG_Gaming_Festival/2026/Men/Statistics">Статистика GG Gaming Festival</a></p>
+      </details>
+      <details>
+        <summary>Что изменилось в патче 2.2.23</summary>
+        <ul class="small">
+          <li><strong>Герои:</strong> обновили Пополя и Купу. Усилили Ксавьера, Люнокс, Фрею, Алдоса, Кайю и Мелиссу; ослабили Глу, Машу и Атласа. Изменили Лукаса, Кэрри и Урануса; у Кагуры изменения визуальные.</li>
+          <li><strong>Таланты и заклинания:</strong> перезарядка «Спринта» снизилась со 100 до 75 секунд. Concussive Blast наносит миньонам на 50% меньше урона.</li>
+          <li><strong>Поле боя «Мифической чести»:</strong> бонус золота за осадных миньонов на золотой линии вырос с 40% до 60%. У золотой башни увеличили прибавку к ОЗ и уменьшили командную награду; награду за исцеляющую черепаху на линии увеличили.</li>
+        </ul>
+        <p class="small"><a href="https://mlbbhub.com/patch-notes/original/2.2.23">Полные примечания к обновлению</a> · <a href="#meta-gear">Изменения предметов по-русски</a></p>
+      </details>
+      <details>
+        <summary>Редакционный ориентир по линиям · Esports.gg</summary>
+        <p class="muted small">Список для патча 2.2.23, основанный на наблюдениях за турнирами и опыте авторов в рейтинге. Это не отдельная выборка игроков со 100+ звёздами и не данные таблицы выше.</p>
+        <div id="pro-editorial" class="editorial-grid"></div>
+        <a id="pro-editorial-source">Статья и методика</a>
+      </details>
+    </section>
+
     <section class="card meta" id="meta" aria-labelledby="meta-heading">
       <div class="section-heading">
-        <h2 id="meta-heading">Мета героев по линиям</h2>
+        <h2 id="meta-heading">Ранговая мета героев по линиям</h2>
         <p class="patch-badge" id="meta-patch"></p>
       </div>
-      <p class="muted small">Это статистика героя в выбранном ранге по всем его матчам, а не отдельный замер для конкретной линии. Фильтр показывает героев, которым источник рекомендует эту позицию.</p>
+      <p class="muted small">Это статистика героя по всем его матчам в выбранном ранге. Источник не выделяет игроков со 100+ звёздами, поэтому «Мифическая слава» не заменяет такую выборку. Версия патча матчей в снимке не подтверждена. Фильтр линии использует рекомендованные позиции.</p>
       <div class="filters">
         <label>Линия<select id="meta-lane"></select></label>
         <label>Ранг<select id="meta-rank"></select></label>
@@ -78,7 +128,7 @@
         <summary>Как считается тир</summary>
         <p class="muted small">Оценка = процент побед + четверть процента банов. Пороги: S+ от 56, S от 53, A от 50,5, B от 48; ниже — C. При доле пиков меньше 0,3% герой отмечен как редкий выбор: такой винрейт стоит читать осторожнее.</p>
       </details>
-      <details>
+      <details id="meta-gear">
         <summary>Что изменилось в предметах</summary>
         <ul id="patch-items"></ul>
         <a id="patch-link">Полный список изменений патча</a>

@@ -96,3 +96,10 @@ footer { margin-top: 16px; }
   .meta-table th, .meta-table td { padding: 6px; }
   .rare { display: block; }
 }
+
+.pro-meta { border-top: 3px solid #efc676; }
+.editorial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+.editorial-grid section { padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--inset); }
+.editorial-grid h4 { margin-bottom: 5px; }
+.editorial-grid .chips { margin: 0; }
+.pro-takeaway { background: var(--inset); border-left: 3px solid #efc676; padding: 10px 12px; border-radius: 6px; }

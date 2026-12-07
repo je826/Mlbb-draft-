@@ -67,3 +67,10 @@ MLBBDex, затем запустите `python3 scripts/import-advisor.py heroes
 `data/live-patch.json`, включая список изменений снаряжения.
 Если состав героев изменился, сначала обновите локальный каталог, сохранив
 существующие ID. Тесты каталогов и правил подбора: `node --test` (Node.js 18+).
+
+### ПРО-мета (`#pro-meta`)
+
+- Патч **2.2.23**: 28 карт [группового этапа ML Masters Series S2](https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2/Statistics/Group_Stage), Индия, 27–30 ноября 2026 г. В `data/pro-meta.js` внесены все 57 героев, которых пикали либо банили. Источник патча и дат — [страница турнира](https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2). Данные отражают сыгранную группу, не весь сезон и не мировую мету. Дополнительная сверка — [GG Gaming Festival](https://liquipedia.net/mobilelegends/GG_Gaming_Festival/2026/Men/Statistics), без смешивания выборок.
+- Архив: **557 карт** MPL Indonesia / Philippines / Malaysia S18, весь сезон каждой лиги, диапазон версий 2.1.95–2.2.16a. Источник: Liquipedia через [снимок MLBBDex](https://github.com/achedon12/mlbb/blob/c43f31c2aa9fe875ac9f092bcab8b34d77792ef6/src/data/game/esports.json). Для обновления: `python3 scripts/import-pro-archive.py esports.json <SHA>`. Турнирные числа (включая извлечённые и переформатированные таблицы) — [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); ссылки на страницы турниров есть в интерфейсе.
+- Пики, баны и присутствие нормированы на число карт выбранного турнира. Винрейт считается по числу пиков; при нуле пиков он не определён. При сортировке по победам строки с менее чем пятью пиками идут после более частых пиков. Позиции из справочника фильтруют героев, а не матчи. Связки с сайта-источника — результаты совместных пиков, не оценка причинного эффекта.
+- [Редакционная подборка по линиям Esports.gg](https://esports.gg/guides/mobile-legends-bang-bang/mobile-legends-hero-tier-list/) от 7 декабря 2026 г. — дополнительный ориентир, не личная рекомендация игрока 100+ звёзд. Отдельного подтверждённого среза Mythical Immortal (100+) нет. Сборки и данные ранга находятся отдельно и не выдаются за турнирные.
