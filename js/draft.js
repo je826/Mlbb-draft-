@@ -1,0 +1,328 @@
+"use strict";
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const sides = ["blue", "red"];
+  const labels = { blue: "Синие", red: "Красные" };
+  const lanes = { Exp: "Линия опыта", Jungle: "Лес", Roam: "Роум", Mid: "Средняя линия", Gold: "Линия золота" };
+  const ranks = { all: "все ранги", mythic: "Мифический", honor: "Мифическая честь", glory: "Мифическая слава", legend: "Легенда", epic: "Эпик" };
+  const byHero = new Map(MLBB_HEROES.map(hero => [hero.id, hero]));
+  const byItem = new Map(MLBB_ITEMS.map(item => [item.id, item]));
+  const heroIds = [...byHero.keys()].sort((a, b) => heroName(a).localeCompare(heroName(b), "ru"));
+  const advisor = createDraftAdvisor(MLBB_ADVISOR);
+  const points = new Intl.NumberFormat("ru", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const sideInput = $("side");
+  const targetInput = $("target");
+  const candidateLane = $("candidate-lane");
+  const heroInput = $("profile-hero");
+  const laneInput = $("profile-lane");
+  const counterResults = $("counter-results");
+  const synergyResults = $("synergy-results");
+  let draft;
+  let controls;
+
+  function add(parent, tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    parent.append(node);
+    return node;
+  }
+
+  function button(parent, text, onClick, className) {
+    const control = add(parent, "button", text, className);
+    control.type = "button";
+    control.addEventListener("click", onClick);
+    return control;
+  }
+
+  function heroName(id) { return byHero.get(id).nameRu; }
+  function formatPoints(value) { return `${points.format(value)} п. п.`; }
+  function enemyOf(side) { return side === "blue" ? "red" : "blue"; }
+  function picks(side) { return draft[side].picks.filter(Boolean); }
+  function takenIds() { return new Set(sides.flatMap(side => [...picks(side), ...draft[side].bans.filter(Boolean)])); }
+  function emptyTeam() { return { picks: Array(5).fill(""), bans: [""] }; }
+
+  function renderBuild(parent, build) {
+    if (!build) {
+      add(parent, "p", "По выбранной позиции нет полной сборки.", "muted small");
+      return;
+    }
+    const [lane, rank, items] = build;
+    const source = rank === "adapted"
+      ? "Адаптированный гайд: удалённый предмет заменён на Brute Force Breastplate."
+      : `Сборка из гайда игроков · ${ranks[rank]}.`;
+    add(parent, "p", `${lanes[lane]} · ${source}`, "muted small");
+    const list = add(parent, "ol", undefined, "chips items");
+    items.forEach((id, i) => add(list, "li", `${i + 1}. ${byItem.get(id).nameEn}`));
+  }
+
+  function openProfile(id, lane) {
+    heroInput.value = id;
+    renderProfile(true, lane);
+    $("profile-heading").focus();
+  }
+
+  function renderProfile(resetLane, preferredLane) {
+    const id = heroInput.value;
+    const builds = MLBB_ADVISOR.builds[id] ?? [];
+    if (resetLane) {
+      laneInput.replaceChildren(...builds.map(([lane]) => new Option(lanes[lane], lane)));
+      if (builds.some(([lane]) => lane === preferredLane)) laneInput.value = preferredLane;
+      laneInput.disabled = builds.length < 2;
+    }
+    const container = $("profile-build");
+    container.replaceChildren();
+    add(container, "h3", `Рекомендуемая сборка · ${heroName(id)}`);
+    renderBuild(container, builds.find(([lane]) => lane === laneInput.value));
+    if (!resetLane) return;
+
+    const grid = $("profile-matchups");
+    grid.replaceChildren();
+    const evidence = (direction, other) => {
+      if (direction === "ally") return advisor.synergy(id, other);
+      const m = direction === "against" ? advisor.matchup(id, other) : advisor.matchup(other, id);
+      return m && (m.points > 0 || (m.points === null && m.note)) ? m : null;
+    };
+    for (const [direction, title] of [["counter", "Кто контрит героя"], ["against", "Кого контрит герой"], ["ally", "С кем есть связка"]]) {
+      const section = add(grid, "section");
+      add(section, "h3", title);
+      const matches = heroIds.flatMap(other => {
+        const m = evidence(direction, other);
+        return m ? [{ other, ...m }] : [];
+      }).sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
+      if (!matches.length) {
+        add(section, "p", "Подтверждений в базе нет.", "muted small");
+        continue;
+      }
+      const renderList = (parent, rows) => {
+        const list = add(parent, "ul");
+        for (const match of rows) {
+          const line = add(list, "li");
+          button(line, heroName(match.other), () => openProfile(match.other), "inline-link");
+          add(line, "span", match.points === null ? " · по механике/гайду" : ` · ${formatPoints(match.points)}`, "muted small");
+          if (match.mechanic) add(line, "p", match.mechanic, "muted small");
+        }
+      };
+      renderList(section, matches.slice(0, 5));
+      if (matches.length > 5) {
+        const details = add(section, "details");
+        add(details, "summary", `Ещё ${matches.length - 5}`);
+        renderList(details, matches.slice(5));
+      }
+    }
+  }
+
+  function applyPick(side, id, lane) {
+    const index = draft[side].picks.indexOf("");
+    if (index < 0 || takenIds().has(id)) return;
+    draft[side].picks[index] = id;
+    heroInput.value = id;
+    renderProfile(true, lane);
+    refresh();
+    $("announcement").textContent = `${labels[side]}: добавлен пик ${heroName(id)}.`;
+    controls.find(slot => slot.side === side && slot.kind === "picks" && slot.index === index)?.select.focus();
+  }
+
+  function addCandidate(parent, result, { side, count, isCounter, first, lane }) {
+    const { id, matches } = result;
+    const card = add(parent, "article", undefined, "result");
+    add(card, "h4", heroName(id));
+    if (isCounter && result.measured) {
+      add(card, "p", `${count > 1 ? "Сумма: " : "Изменение винрейта: "}${formatPoints(result.score)} · измерено ${result.measured} из ${count}`,
+        `small ${result.score > 0 ? "good" : result.score < 0 ? "bad" : "muted"}`);
+    }
+    const tags = add(card, "ul", undefined, "chips");
+    for (const match of matches) {
+      const mark = match.points === null ? "по механике/гайду" : formatPoints(match.points);
+      add(tags, "li", `${isCounter ? "Против" : "Союзник"}: ${heroName(match.other)} · ${mark}`,
+        match.points > 0 ? "good" : match.points < 0 ? "bad" : "muted");
+    }
+    for (const match of matches) if (match.mechanic) add(card, "p", match.mechanic, "muted small");
+    if (isCounter) {
+      const preview = add(card, "details");
+      preview.open = first;
+      add(preview, "summary", "Рекомендуемая сборка");
+      const builds = MLBB_ADVISOR.builds[id];
+      renderBuild(preview, lane ? builds.find(([position]) => position === lane) : builds[0]);
+    }
+    const actions = add(card, "div", undefined, "actions");
+    const pick = button(actions, "Взять в пик", () => applyPick(side, id, lane));
+    pick.setAttribute("aria-label", `Взять в пик: ${heroName(id)} · ${labels[side]}`);
+    button(actions, "Справочник", () => openProfile(id, lane));
+  }
+
+  function renderAdvice(unavailable) {
+    const side = sideInput.value;
+    const own = picks(side);
+    const enemies = picks(enemyOf(side));
+    const previous = targetInput.value;
+    targetInput.replaceChildren(new Option("Все пики соперника", ""), ...enemies.map(id => new Option(heroName(id), id)));
+    targetInput.value = enemies.includes(previous) ? previous : "";
+    targetInput.disabled = !enemies.length;
+    const targets = targetInput.value ? [targetInput.value] : enemies;
+    const full = own.length === 5;
+    const lane = candidateLane.value;
+    const pool = lane ? heroIds.filter(id => MLBB_ADVISOR.builds[id].some(([position]) => position === lane)) : heroIds;
+    counterResults.replaceChildren();
+    synergyResults.replaceChildren();
+
+    if (!targets.length) {
+      add(counterResults, "p", "Добавь хотя бы один пик соперника, чтобы увидеть варианты ответа.", "muted");
+    } else if (full) {
+      add(counterResults, "p", "Все пять пиков выбраны. Освободи слот, чтобы подобрать контрпик.", "muted");
+    } else {
+      const rows = advisor.counterPicks(pool, targets, unavailable);
+      if (!rows.length) add(counterResults, "p", "Для этих пиков нет доступных контрпиков с данными в базе.", "muted");
+      const renderCandidates = (parent, matches, highlight) => {
+        const list = add(parent, "div");
+        matches.forEach((result, i) => addCandidate(list, result, { side, count: targets.length, isCounter: true, first: highlight && i === 0, lane }));
+      };
+      renderCandidates(counterResults, rows.slice(0, 4), true);
+      if (rows.length > 4) {
+        const more = add(counterResults, "details");
+        add(more, "summary", `Другие варианты (${rows.length - 4})`);
+        renderCandidates(more, rows.slice(4), false);
+      }
+    }
+
+    const confirmed = advisor.teamSynergies(own);
+    if (confirmed.length) {
+      add(synergyResults, "h4", "Уже в составе");
+      const list = add(synergyResults, "ul");
+      for (const m of confirmed) {
+        const caption = `${heroName(m.hero)} + ${heroName(m.ally)}${m.points === null ? "" : ` · ${formatPoints(m.points)}`}`;
+        add(list, "li", m.note ? `${caption}. ${m.note}` : caption);
+      }
+    } else if (own.length > 1) {
+      add(synergyResults, "p", "Для выбранных союзников в базе пока нет связки.", "muted small");
+    }
+    if (!own.length) {
+      add(synergyResults, "p", "Выбери героя своей команды, чтобы увидеть подходящих союзников.", "muted");
+    } else if (!full) {
+      const suggested = advisor.partners(pool, own, unavailable);
+      if (suggested.length) {
+        add(synergyResults, "h4", "Кого добавить к своим пикам");
+        const list = add(synergyResults, "div");
+        suggested.slice(0, 3).forEach(result => addCandidate(list, result, { side, isCounter: false, lane }));
+        if (suggested.length > 3) {
+          const more = add(synergyResults, "details");
+          add(more, "summary", `Другие союзники (${suggested.length - 3})`);
+          const list = add(more, "div");
+          suggested.slice(3).forEach(result => addCandidate(list, result, { side, isCounter: false, lane }));
+        }
+      } else {
+        add(synergyResults, "p", "В базе нет доступных вариантов связки с этими героями.", "muted");
+      }
+    }
+    if (own.length) {
+      add(synergyResults, "h4", "Сборки выбранных героев");
+      const links = add(synergyResults, "div", undefined, "actions");
+      for (const id of own) button(links, heroName(id), () => openProfile(id));
+    }
+  }
+
+  function renderComment() {
+    const container = $("comment");
+    container.replaceChildren();
+    for (const side of sides) {
+      const own = picks(side), foe = picks(enemyOf(side));
+      const synergy = advisor.teamSynergies(own);
+      for (const match of synergy) {
+        if (match.mechanic) add(container, "p", `${labels[side]}: ${match.mechanic}`);
+      }
+      for (const hero of own) {
+        for (const enemy of foe) {
+          const mechanic = advisor.matchup(hero, enemy)?.mechanic;
+          if (mechanic) add(container, "p", `${labels[side]}: ${mechanic}`);
+        }
+      }
+    }
+    if (!container.childElementCount) add(container, "p", "Здесь появятся короткие реплики для известных игровых взаимодействий.", "muted");
+  }
+
+  function refresh() {
+    const unavailable = takenIds();
+    for (const slot of controls) {
+      const current = draft[slot.side][slot.kind][slot.index];
+      for (const option of slot.select.options) option.disabled = option.value !== current && unavailable.has(option.value);
+      slot.select.value = current;
+    }
+    $("progress").textContent = `Пиков: ${picks("blue").length + picks("red").length} из 10`;
+    renderAdvice(unavailable);
+    renderComment();
+  }
+
+  function renderSlot(parent, side, kind, index) {
+    const label = add(parent, "label", undefined, "slot");
+    const title = `${kind === "picks" ? "Пик" : "Бан"} ${index + 1}`;
+    add(label, "span", title);
+    const select = add(label, "select");
+    select.setAttribute("aria-label", `${labels[side]} — ${title}`);
+    select.add(new Option("— Нет выбора —", ""));
+    for (const id of heroIds) select.add(new Option(heroName(id), id));
+    controls.push({ side, kind, index, select });
+    select.addEventListener("change", () => {
+      const value = select.value;
+      if (!value || value === draft[side][kind][index] || !takenIds().has(value)) {
+        draft[side][kind][index] = value;
+        if (kind === "picks" && value) {
+          heroInput.value = value;
+          renderProfile(true);
+        }
+      }
+      refresh();
+    });
+    return select;
+  }
+
+  function renderBoard() {
+    const board = $("board");
+    board.replaceChildren();
+    controls = [];
+    for (const side of sides) {
+      const card = add(board, "section", undefined, `card ${side}`);
+      add(card, "h3", labels[side]);
+      draft[side].picks.forEach((_, i) => renderSlot(card, side, "picks", i));
+      add(card, "h4", "Баны", "bans");
+      const bans = add(card, "div");
+      draft[side].bans.forEach((_, i) => renderSlot(bans, side, "bans", i));
+      button(card, "+ Слот бана", () => {
+        const select = renderSlot(bans, side, "bans", draft[side].bans.push("") - 1);
+        refresh();
+        select.focus();
+      });
+    }
+    refresh();
+  }
+
+  function start(example) {
+    draft = { blue: emptyTeam(), red: emptyTeam() };
+    sideInput.value = "blue";
+    targetInput.value = "";
+    candidateLane.value = "";
+    if (example) {
+      draft.blue.picks[0] = "layla";
+      draft.red.picks[0] = "atlas";
+      draft.red.picks[1] = "gord";
+      heroInput.value = "diggie";
+    }
+    renderBoard();
+    renderProfile(true);
+  }
+
+  sideInput.addEventListener("change", () => { targetInput.value = ""; renderAdvice(takenIds()); });
+  targetInput.addEventListener("change", () => renderAdvice(takenIds()));
+  candidateLane.addEventListener("change", () => renderAdvice(takenIds()));
+  for (const [id, name] of Object.entries(lanes)) candidateLane.add(new Option(name, id));
+  heroInput.addEventListener("change", () => renderProfile(true));
+  laneInput.addEventListener("change", () => renderProfile(false));
+  $("example").addEventListener("click", () => start(true));
+  $("reset").addEventListener("click", () => start(false));
+  for (const id of heroIds) heroInput.add(new Option(heroName(id), id));
+  heroInput.value = "diggie";
+  const date = MLBB_ADVISOR.date.split("-").reverse().join(".");
+  $("snapshot").textContent = `Снимок ${date} · все ранги`;
+  $("source-link").href = `https://github.com/achedon12/mlbb/blob/${MLBB_ADVISOR.source}/src/data/game/statistics.json`;
+  start(false);
+})();
