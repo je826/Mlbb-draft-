@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Драфт MLBB — контрпики и сборки</title>
+  <title>Драфт MLBB — контрпики, сборки и мета по линиям</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="data/heroes.js"></script>
   <script defer src="data/items.js"></script>
   <script defer src="data/advisor.js"></script>
   <script defer src="js/advisor.js"></script>
+  <script defer src="js/meta.js"></script>
   <script defer src="js/draft.js"></script>
 </head>
 <body>
@@ -20,6 +21,7 @@
       <div class="actions">
         <button id="example" class="primary" type="button">Загрузить пример</button>
         <button id="reset" type="button">Очистить драфт</button>
+        <a class="button-link" href="#meta">Мета по линиям ↓</a>
       </div>
     </header>
 
@@ -52,6 +54,35 @@
           <div id="synergy-results"></div>
         </section>
       </div>
+    </section>
+
+    <section class="card meta" id="meta" aria-labelledby="meta-heading">
+      <div class="section-heading">
+        <h2 id="meta-heading">Мета героев по линиям</h2>
+        <p class="patch-badge" id="meta-patch"></p>
+      </div>
+      <p class="muted small">Это статистика героя в выбранном ранге по всем его матчам, а не отдельный замер для конкретной линии. Фильтр показывает героев, которым источник рекомендует эту позицию.</p>
+      <div class="filters">
+        <label>Линия<select id="meta-lane"></select></label>
+        <label>Ранг<select id="meta-rank"></select></label>
+        <label>Сортировка<select id="meta-sort"><option value="score">По оценке меты</option><option value="win">По победам</option><option value="pick">По частоте пиков</option><option value="ban">По частоте банов</option></select></label>
+      </div>
+      <p class="muted small" id="meta-count" role="status"></p>
+      <div class="table-scroll" id="meta-table-wrap" role="region" tabindex="0" aria-label="Таблица меты героев">
+        <table class="meta-table">
+          <thead><tr><th scope="col">№</th><th scope="col">Герой</th><th scope="col">Тир</th><th scope="col">Победы</th><th scope="col">Пики</th><th scope="col">Баны</th></tr></thead>
+          <tbody id="meta-rows"></tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Как считается тир</summary>
+        <p class="muted small">Оценка = процент побед + четверть процента банов. Пороги: S+ от 56, S от 53, A от 50,5, B от 48; ниже — C. При доле пиков меньше 0,3% герой отмечен как редкий выбор: такой винрейт стоит читать осторожнее.</p>
+      </details>
+      <details>
+        <summary>Что изменилось в предметах</summary>
+        <ul id="patch-items"></ul>
+        <a id="patch-link">Полный список изменений патча</a>
+      </details>
     </section>
 
     <section class="card profile" id="profile" aria-labelledby="profile-heading">

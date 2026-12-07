@@ -11,11 +11,15 @@
   const heroIds = [...byHero.keys()].sort((a, b) => heroName(a).localeCompare(heroName(b), "ru"));
   const advisor = createDraftAdvisor(MLBB_ADVISOR);
   const points = new Intl.NumberFormat("ru", { maximumFractionDigits: 2, signDisplay: "exceptZero" });
+  const percentage = new Intl.NumberFormat("ru", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
   const sideInput = $("side");
   const targetInput = $("target");
   const candidateLane = $("candidate-lane");
   const heroInput = $("profile-hero");
   const laneInput = $("profile-lane");
+  const metaLane = $("meta-lane");
+  const metaRank = $("meta-rank");
+  const metaSort = $("meta-sort");
   const counterResults = $("counter-results");
   const synergyResults = $("synergy-results");
   let draft;
@@ -50,17 +54,54 @@
     }
     const [lane, rank, items] = build;
     const source = rank === "adapted"
-      ? "Адаптированный гайд: удалённый предмет заменён на Brute Force Breastplate."
+      ? `Адаптированный гайд: вместо удалённого предмета — «${byItem.get("brute-force-breastplate").nameRu}».`
       : `Сборка из гайда игроков · ${ranks[rank]}.`;
     add(parent, "p", `${lanes[lane]} · ${source}`, "muted small");
     const list = add(parent, "ol", undefined, "chips items");
-    items.forEach((id, i) => add(list, "li", `${i + 1}. ${byItem.get(id).nameEn}`));
+    items.forEach((id, i) => {
+      const item = byItem.get(id);
+      add(list, "li", `${i + 1}. ${item.nameRu}`).title = item.nameEn;
+    });
   }
 
   function openProfile(id, lane) {
     heroInput.value = id;
     renderProfile(true, lane);
     $("profile-heading").focus();
+  }
+
+  function renderMeta() {
+    const rows = rankLane(MLBB_ADVISOR.rankings[metaRank.value], MLBB_ADVISOR.builds, metaLane.value, metaSort.value);
+    const tbody = $("meta-rows");
+    tbody.replaceChildren();
+    $("meta-table-wrap").hidden = !rows.length;
+    $("meta-count").textContent = rows.length
+      ? `${lanes[metaLane.value]} · ${ranks[metaRank.value]} · героев в списке: ${rows.length}`
+      : "Для этой линии и ранга пока нет данных.";
+    rows.forEach((row, i) => {
+      const tr = add(tbody, "tr");
+      add(tr, "td", String(i + 1));
+      const heroCell = add(tr, "th");
+      heroCell.scope = "row";
+      button(heroCell, heroName(row.id), () => openProfile(row.id, metaLane.value), "inline-link");
+      if (row.rare) add(heroCell, "span", "Редкий выбор", "rare muted");
+      const tier = add(add(tr, "td"), "span", row.tier, `tier tier-${row.tier === "S+" ? "top" : row.tier.toLowerCase()}`);
+      tier.title = `Оценка меты: ${percentage.format(row.score)}`;
+      for (const stat of [row.win, row.pick, row.ban]) add(tr, "td", `${percentage.format(stat)} %`);
+    });
+  }
+
+  function initMeta(date) {
+    const patch = MLBB_ADVISOR.patch;
+    $("meta-patch").textContent = `Патч ${patch.version} · замер ${date}`;
+    $("patch-link").href = patch.url;
+    for (const [id, text] of patch.items) add($("patch-items"), "li", `${byItem.get(id).nameRu}: ${text}`);
+    for (const [id, name] of Object.entries(lanes)) metaLane.add(new Option(name, id));
+    for (const [id, name] of Object.entries(ranks)) {
+      if (MLBB_ADVISOR.rankings[id]?.length) metaRank.add(new Option(name, id));
+    }
+    for (const select of [metaLane, metaRank, metaSort]) select.addEventListener("change", renderMeta);
+    renderMeta();
   }
 
   function renderProfile(resetLane, preferredLane) {
@@ -322,7 +363,8 @@
   for (const id of heroIds) heroInput.add(new Option(heroName(id), id));
   heroInput.value = "diggie";
   const date = MLBB_ADVISOR.date.split("-").reverse().join(".");
-  $("snapshot").textContent = `Снимок ${date} · все ранги`;
+  $("snapshot").textContent = `Патч ${MLBB_ADVISOR.patch.version} · снимок ${date} · все ранги`;
+  initMeta(date);
   $("source-link").href = `https://github.com/achedon12/mlbb/blob/${MLBB_ADVISOR.source}/src/data/game/statistics.json`;
   start(false);
 })();
