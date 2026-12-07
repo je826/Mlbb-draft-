@@ -44,7 +44,11 @@ test('Каталог предметов: уникальные ID, категор
   const items = loadCatalog('items.js', 'MLBB_ITEMS');
   assert.equal(items.length, 92);
   checkIdentity(items);
-  for (const { id, categories, tier } of items) {
+  const namesRu = new Set();
+  for (const { id, nameRu, categories, tier } of items) {
+    assert.match(nameRu, /\p{Script=Cyrillic}/u);
+    assert.ok(!namesRu.has(nameRu));
+    namesRu.add(nameRu);
     checkTags(categories, ['attack', 'magic', 'defense', 'movement'], id);
     assert.ok([1, 2, 3, null].includes(tier), `Неверный уровень ${id}`);
     assert.equal(tier === null, id.endsWith('-potion'), `Неверный уровень ${id}`);
@@ -80,6 +84,30 @@ test('Снимок: для каждого героя есть полная сб�
       assert.equal(ids.length, 6, hero);
       assert.equal(new Set(ids).size, 6, hero);
       assert.ok(ids.every(id => items.has(id)), `${hero}: ${ids}`);
+    }
+  }
+});
+
+test('Мета: версия патча, локализованные изменённые предметы и полная статистика рангов', () => {
+  const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
+  const items = new Set(loadCatalog('items.js', 'MLBB_ITEMS').map(row => row.id));
+  const snapshot = loadCatalog('advisor.js', 'MLBB_ADVISOR');
+  const patch = JSON.parse(readFileSync(join(__dirname, '..', 'data', 'live-patch.json'), 'utf8'));
+  assert.equal(snapshot.patch.version, patch.version);
+  assert.equal(snapshot.patch.released, patch.released);
+  assert.equal(snapshot.patch.url, patch.url);
+  assert.ok(snapshot.date >= patch.released);
+  for (const [id, text] of snapshot.patch.items) {
+    assert.ok(items.has(id));
+    assert.match(text, /\p{Script=Cyrillic}/u);
+  }
+  assert.deepEqual(Object.keys(snapshot.rankings).sort(), ['all', 'epic', 'glory', 'honor', 'legend', 'mythic']);
+  for (const entries of Object.values(snapshot.rankings)) {
+    assert.equal(entries.length, heroes.size);
+    assert.deepEqual(new Set(entries.map(([id]) => id)), heroes);
+    for (const [, ...rates] of entries) {
+      assert.equal(rates.length, 3);
+      assert.ok(rates.every(value => Number.isFinite(value) && value >= 0 && value <= 100));
     }
   }
 });

@@ -72,3 +72,27 @@ footer { margin-top: 16px; }
   .grid, .profile-matchups { grid-template-columns: 1fr; }
   .intro { margin-bottom: 16px; }
 }
+
+.button-link {
+  display: inline-flex; align-items: center; min-height: 42px; padding: 7px 12px;
+  border: 1px solid #526784; border-radius: 8px; text-decoration: none;
+}
+.button-link:hover { border-color: var(--blue); }
+.meta { margin-top: 22px; scroll-margin-top: 12px; }
+.patch-badge { color: var(--mint); font-size: .85rem; font-weight: 650; }
+.table-scroll { overflow-x: auto; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 9px; }
+.meta-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.meta-table th, .meta-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; text-align: right; }
+.meta-table th:nth-child(2) { text-align: left; }
+.meta-table thead { background: var(--inset); color: var(--muted); font-size: .875rem; }
+.meta-table tbody tr:nth-child(even) { background: #152032; }
+.meta-table tbody tr:last-child > * { border-bottom: none; }
+.rare { display: inline-block; margin-left: 7px; font-weight: 400; font-size: .75rem; }
+.tier { display: inline-block; min-width: 2.3em; padding: 2px 5px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: .85rem; font-weight: 700; }
+.tier-top { color: #ffe09a; border-color: #897341; }
+.tier-s { color: var(--mint); }
+.tier-a { color: var(--blue); }
+@media (max-width: 520px) {
+  .meta-table th, .meta-table td { padding: 6px; }
+  .rare { display: block; }
+}
