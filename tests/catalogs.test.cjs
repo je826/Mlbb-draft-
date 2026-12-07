@@ -139,3 +139,18 @@ test('ПРО-мета: полные драфты, актуальный турн�
   assert.deepEqual(Object.keys(live.editorial.lanes).sort(), ['Exp', 'Gold', 'Jungle', 'Mid', 'Roam']);
   for (const ids of Object.values(live.editorial.lanes)) for (const id of ids) assert.ok(heroes.has(id), id);
 });
+
+test('У каждого героя есть уникальный мини-гайд: драфт, карта и две фишки', () => {
+  const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
+  const guides = loadCatalog('hero-guides.js', 'MLBB_HERO_GUIDES');
+  assert.deepEqual(new Set(Object.keys(guides)), heroes);
+  const unique = new Set();
+  for (const [id, { pick, map, tips }] of Object.entries(guides)) {
+    assert.equal(tips.length, 2, id);
+    for (const text of [pick, map, ...tips]) {
+      assert.match(text, /\p{Script=Cyrillic}.{20,}/u, id);
+      assert.ok(!unique.has(text), `${id}: повтор текста`);
+      unique.add(text);
+    }
+  }
+});

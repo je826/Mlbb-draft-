@@ -6,6 +6,7 @@
   <title>Драфт MLBB — контрпики, сборки и мета по линиям</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="data/heroes.js"></script>
+  <script defer src="data/hero-guides.js"></script>
   <script defer src="data/items.js"></script>
   <script defer src="data/advisor.js"></script>
   <script defer src="data/pro-meta.js"></script>
@@ -25,6 +26,7 @@
         <button id="reset" type="button">Очистить драфт</button>
         <a class="button-link" href="#pro-meta">ПРО-мета ↓</a>
         <a class="button-link" href="#meta">Мета рейтинга ↓</a>
+        <a class="button-link" href="#profile">Гайды героев ↓</a>
       </div>
     </header>
 
@@ -138,12 +140,13 @@
     <section class="card profile" id="profile" aria-labelledby="profile-heading">
       <div class="section-heading">
         <h2 id="profile-heading" tabindex="-1">Справочник героев</h2>
-        <p class="muted">Доступен даже без пиков</p>
+        <p class="muted small" id="guide-coverage">Доступен даже без пиков</p>
       </div>
       <div class="filters">
         <label>Герой<select id="profile-hero"></select></label>
         <label>Позиция для сборки<select id="profile-lane"></select></label>
       </div>
+      <div id="profile-guide" class="profile-guide"></div>
       <div id="profile-build"></div>
       <div id="profile-matchups" class="grid profile-matchups"></div>
     </section>
