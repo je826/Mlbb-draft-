@@ -56,9 +56,9 @@ test('Каталог предметов: уникальные ID, категор
   assert.equal(items.find(({ id }) => id === 'fleeting-time').categories.length, 3);
 });
 
-test('Снимок: для каждого героя есть полная сборка, пары ссылаются на каталог', () => {
+test('Снимок: для каждого героя есть три основных предмета, пары ссылаются на каталог', () => {
   const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
-  const items = new Set(loadCatalog('items.js', 'MLBB_ITEMS').filter(row => row.tier === 3).map(row => row.id));
+  const items = new Set(loadCatalog('items.js', 'MLBB_ITEMS').filter(row => row.tier === 3 && !row.categories.includes('movement')).map(row => row.id));
   const snapshot = loadCatalog('advisor.js', 'MLBB_ADVISOR');
   assert.match(snapshot.source, /^[a-f0-9]{40}$/);
   assert.match(snapshot.date, /^\d{4}-\d{2}-\d{2}$/);
@@ -78,11 +78,12 @@ test('Снимок: для каждого героя есть полная сб�
   for (const [hero, builds] of Object.entries(snapshot.builds)) {
     assert.ok(builds.length > 0, hero);
     assert.equal(new Set(builds.map(([lane]) => lane)).size, builds.length, hero);
-    for (const [lane, rank, ids] of builds) {
+    for (const [lane, rank, ids, origin] of builds) {
       assert.ok(['Exp', 'Jungle', 'Roam', 'Mid', 'Gold'].includes(lane));
-      assert.ok(['all', 'epic', 'legend', 'mythic', 'honor', 'glory', 'adapted'].includes(rank));
-      assert.equal(ids.length, 6, hero);
-      assert.equal(new Set(ids).size, 6, hero);
+      assert.ok(['all', 'epic', 'legend', 'mythic', 'honor', 'glory'].includes(rank));
+      assert.ok(['measured', 'guide'].includes(origin), hero);
+      assert.equal(ids.length, 3, hero);
+      assert.equal(new Set(ids).size, 3, hero);
       assert.ok(ids.every(id => items.has(id)), `${hero}: ${ids}`);
     }
   }
