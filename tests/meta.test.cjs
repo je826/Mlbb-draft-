@@ -19,3 +19,12 @@ test('Мета фильтрует по позиции и сортирует по
   assert.deepEqual(Array.from(rankLane(rates, builds, 'Jungle'), row => row.id), ['hero-a']);
   assert.equal(rankLane(rates, builds, 'Gold').length, 0);
 });
+
+const rankProDraft = runInNewContext(`${readFileSync(join(__dirname, '..', 'js', 'meta.js'), 'utf8')}\nrankProDraft;`);
+
+test('ПРО-мета разделяет частоту драфта и винрейт, учитывает малую выборку', () => {
+  const stats = [['hero-a', 6, 3, 2], ['hero-b', 1, 1, 10], ['hero-c', 0, 0, 12]];
+  assert.deepEqual(Array.from(rankProDraft(stats, builds), row => row.id), ['hero-c', 'hero-b', 'hero-a']);
+  assert.deepEqual(Array.from(rankProDraft(stats, builds, 'Mid', 'winRate'), row => row.id), ['hero-a', 'hero-b']);
+  assert.equal(rankProDraft(stats, builds, 'Roam')[0].winRate, null);
+});

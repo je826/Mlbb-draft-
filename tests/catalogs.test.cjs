@@ -111,3 +111,31 @@ test('Мета: версия патча, локализованные измен
     }
   }
 });
+
+test('ПРО-мета: полные драфты, актуальный турнир отдельно от архива', () => {
+  const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
+  const live = loadCatalog('pro-meta.js', 'MLBB_PRO_META');
+  const archive = loadCatalog('pro-archive.js', 'MLBB_PRO_ARCHIVE');
+  const patch = loadCatalog('advisor.js', 'MLBB_ADVISOR').patch;
+  assert.equal(live.patch, patch.version);
+  assert.equal(archive.reduce((sum, event) => sum + event.games, 0), 557);
+  for (const event of [...live.events, ...archive]) {
+    assert.ok(event.from <= event.to && event.to <= live.checkedAt);
+    assert.ok(archive.includes(event) ? event.to < patch.released : event.from >= patch.released);
+    assert.equal(new Set(event.stats.map(([id]) => id)).size, event.stats.length);
+    const totals = [0, 0, 0];
+    for (const [id, picks, wins, bans] of event.stats) {
+      assert.ok(heroes.has(id), id);
+      assert.ok([picks, wins, bans].every(n => Number.isInteger(n) && n >= 0), id);
+      assert.ok(wins <= picks && picks + bans <= event.games, id);
+      totals[0] += picks;
+      totals[1] += wins;
+      totals[2] += bans;
+    }
+    assert.deepEqual(totals, [10 * event.games, 5 * event.games, 10 * event.games], event.id);
+  }
+  assert.equal(live.events[0].stats.length, 57);
+  assert.deepEqual(Array.from(live.events[0].stats.find(([id]) => id === 'freya')), ['freya', 2, 2, 26]);
+  assert.deepEqual(Object.keys(live.editorial.lanes).sort(), ['Exp', 'Gold', 'Jungle', 'Mid', 'Roam']);
+  for (const ids of Object.values(live.editorial.lanes)) for (const id of ids) assert.ok(heroes.has(id), id);
+});
