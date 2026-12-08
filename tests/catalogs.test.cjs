@@ -1,12 +1,21 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const test = require('node:test');
 const { runInNewContext } = require('node:vm');
 
+const ROOT = join(__dirname, '..');
+
 function loadCatalog(file, name) {
-  const path = join(__dirname, '..', 'data', file);
+  const path = join(ROOT, 'data', file);
   return runInNewContext(`${readFileSync(path, 'utf8')}\n${name};`, {}, { filename: path });
+}
+
+function assertHttpsUrl(url, label) {
+  assert.equal(typeof url, 'string', `${label}: ожидалась строка URL`);
+  const parsed = new URL(url);
+  assert.equal(parsed.protocol, 'https:', `${label}: ожидался https:// (${url})`);
 }
 
 function checkIdentity(rows) {
@@ -33,8 +42,11 @@ test('Каталог героев: уникальные ID, русские им�
   const heroes = loadCatalog('heroes.js', 'MLBB_HEROES');
   assert.equal(heroes.length, 133);
   const ids = checkIdentity(heroes);
+  const namesRu = new Set();
   for (const { id, nameRu, roles } of heroes) {
     assert.match(nameRu, /\p{Script=Cyrillic}/u);
+    assert.ok(!namesRu.has(nameRu), `Повторяющееся русское имя: ${nameRu}`);
+    namesRu.add(nameRu);
     checkTags(roles, ['assassin', 'fighter', 'mage', 'marksman', 'support', 'tank'], id);
   }
   for (const id of ['atlas', 'gord', 'layla', 'diggie', 'tigreal']) assert.ok(ids.has(id), id);
@@ -89,17 +101,21 @@ test('Снимок: для каждого героя есть три основ�
   }
 });
 
-test('Мета: версия патча, локализованные изменённые предметы и полная статистика рангов', () => {
+test('Мета: полная синхронизация с live-patch.json, https-ссылки и полная статистика рангов', () => {
   const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
   const items = new Set(loadCatalog('items.js', 'MLBB_ITEMS').map(row => row.id));
   const snapshot = loadCatalog('advisor.js', 'MLBB_ADVISOR');
-  const patch = JSON.parse(readFileSync(join(__dirname, '..', 'data', 'live-patch.json'), 'utf8'));
-  assert.equal(snapshot.patch.version, patch.version);
-  assert.equal(snapshot.patch.released, patch.released);
-  assert.equal(snapshot.patch.url, patch.url);
+  const patch = JSON.parse(readFileSync(join(ROOT, 'data', 'live-patch.json'), 'utf8'));
+  assert.deepEqual(structuredClone(snapshot.patch), patch);
+  assertHttpsUrl(patch.url, 'patch.url');
+  if (patch.fullNotesUrl) assertHttpsUrl(patch.fullNotesUrl, 'patch.fullNotesUrl');
   assert.ok(snapshot.date >= patch.released);
   for (const [id, text] of snapshot.patch.items) {
-    assert.ok(items.has(id));
+    assert.ok(items.has(id), id);
+    assert.match(text, /\p{Script=Cyrillic}/u);
+  }
+  for (const [title, text] of snapshot.patch.notes ?? []) {
+    assert.match(title, /\p{Script=Cyrillic}/u);
     assert.match(text, /\p{Script=Cyrillic}/u);
   }
   assert.deepEqual(Object.keys(snapshot.rankings).sort(), ['all', 'epic', 'glory', 'honor', 'legend', 'mythic']);
@@ -113,14 +129,20 @@ test('Мета: версия патча, локализованные измен
   }
 });
 
-test('ПРО-мета: полные драфты, актуальный турнир отдельно от архива', () => {
+test('ПРО-мета: полные драфты, https-ссылки, актуальный турнир отдельно от архива', () => {
   const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
   const live = loadCatalog('pro-meta.js', 'MLBB_PRO_META');
   const archive = loadCatalog('pro-archive.js', 'MLBB_PRO_ARCHIVE');
   const patch = loadCatalog('advisor.js', 'MLBB_ADVISOR').patch;
   assert.equal(live.patch, patch.version);
   assert.equal(archive.reduce((sum, event) => sum + event.games, 0), 557);
+  assertHttpsUrl(live.editorial.source, 'editorial.source');
+  for (const [label, url] of live.highlights.links) {
+    assert.match(label, /\p{Script=Cyrillic}/u);
+    assertHttpsUrl(url, label);
+  }
   for (const event of [...live.events, ...archive]) {
+    assertHttpsUrl(event.source, event.id);
     assert.ok(event.from <= event.to && event.to <= live.checkedAt);
     assert.ok(archive.includes(event) ? event.to < patch.released : event.from >= patch.released);
     assert.equal(new Set(event.stats.map(([id]) => id)).size, event.stats.length);
@@ -141,6 +163,30 @@ test('ПРО-мета: полные драфты, актуальный турн�
   for (const ids of Object.values(live.editorial.lanes)) for (const id of ids) assert.ok(heroes.has(id), id);
 });
 
+test('Редакционные заметки data/notes.js валидны и не дублируются', () => {
+  const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
+  const notes = loadCatalog('notes.js', 'MLBB_MECHANIC_NOTES');
+  const snapshot = loadCatalog('advisor.js', 'MLBB_ADVISOR');
+  const counterMap = new Map(snapshot.counters.map(([a, b, val]) => [`${a}:${b}`, val]));
+  const seenCounters = new Set();
+  for (const [a, b, text] of notes.counters) {
+    assert.ok(heroes.has(a) && heroes.has(b) && a !== b, `${a}:${b}`);
+    assert.ok(!seenCounters.has(`${a}:${b}`), `Дубль counter note: ${a}:${b}`);
+    seenCounters.add(`${a}:${b}`);
+    assert.match(text, /\p{Script=Cyrillic}.{15,}/u, `${a}:${b}`);
+    const measured = a < b ? counterMap.get(`${a}:${b}`) : (counterMap.has(`${b}:${a}`) ? -counterMap.get(`${b}:${a}`) : undefined);
+    assert.ok(measured === undefined || measured >= 0, `Заметка противоречит замеру: ${a}:${b} (${measured})`);
+  }
+  const seenAllies = new Set();
+  for (const [a, b, text] of notes.allies) {
+    assert.ok(heroes.has(a) && heroes.has(b) && a !== b, `${a}:${b}`);
+    const pair = a < b ? `${a}:${b}` : `${b}:${a}`;
+    assert.ok(!seenAllies.has(pair), `Дубль ally note: ${pair}`);
+    seenAllies.add(pair);
+    assert.match(text, /\p{Script=Cyrillic}.{15,}/u, pair);
+  }
+});
+
 test('У каждого героя есть уникальный мини-гайд: драфт, карта и две фишки', () => {
   const heroes = new Set(loadCatalog('heroes.js', 'MLBB_HEROES').map(row => row.id));
   const guides = loadCatalog('hero-guides.js', 'MLBB_HERO_GUIDES');
@@ -153,5 +199,23 @@ test('У каждого героя есть уникальный мини-гай
       assert.ok(!unique.has(text), `${id}: повтор текста`);
       unique.add(text);
     }
+  }
+});
+
+test('Хеши локальных ресурсов в index.html актуальны, мусорные файлы и опечатки отсутствуют', () => {
+  assert.equal(existsSync(join(ROOT, 'test.html')), false, 'Черновой файл test.html должен быть удалён');
+  const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+  const assetPattern = /<(?:script|link)\b[^>]*?\b(?:src|href)=(["'])(?!https?:|\/\/|data:)((?:js|data)\/[\w./-]+\.js|[\w./-]+\.css)(?:\?v=([^"'&]*))?\1/g;
+  const matches = [...html.matchAll(assetPattern)];
+  assert.ok(matches.length >= 10);
+  for (const [, , relPath, actualHash] of matches) {
+    const filePath = join(ROOT, relPath);
+    assert.ok(existsSync(filePath), `Ресурс не найден: ${relPath}`);
+    const expectedHash = createHash('sha256').update(readFileSync(filePath)).digest('hex').slice(0, 12);
+    assert.equal(actualHash, expectedHash, `Устаревший хеш ${relPath}: ${actualHash} !== ${expectedHash}`);
+  }
+  for (const rel of ['index.html', 'data/live-patch.json', 'data/pro-meta.js']) {
+    const content = readFileSync(join(ROOT, rel), 'utf8');
+    assert.doesNotMatch(content, /Фре[яюе](?!й)/, `Несогласованное написание «Фрейя» в ${rel}`);
   }
 });

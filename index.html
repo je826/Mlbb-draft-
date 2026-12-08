@@ -3,21 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Неофициальный офлайн-помощник драфта Mobile Legends: Bang Bang — контрпики, союзные связки, три основных предмета, краткие гайды, ранговая и ПРО-мета.">
   <title>Драфт MLBB — контрпики, сборки и мета по линиям</title>
-  <link rel="stylesheet" href="styles.css?v=d54a2726ff24">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23192437'/%3E%3Cpath d='M16 5l9 4v7c0 5.5-3.8 9.6-9 11-5.2-1.4-9-5.5-9-11V9l9-4z' fill='%238bc6ff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css?v=99ea1de3d469">
   <script defer src="data/heroes.js?v=3500d6147540"></script>
   <script defer src="data/hero-guides.js?v=c3a1a59be388"></script>
   <script defer src="data/items.js?v=a0bdcb92bb34"></script>
-  <script defer src="data/advisor.js?v=7019fb3afd79"></script>
-  <script defer src="data/pro-meta.js?v=7412aed37dd0"></script>
+  <script defer src="data/advisor.js?v=1432c8d1c803"></script>
+  <script defer src="data/notes.js?v=9f4ae327d407"></script>
+  <script defer src="data/pro-meta.js?v=7bf0911f34ad"></script>
   <script defer src="data/pro-archive.js?v=0447600f985e"></script>
-  <script defer src="js/advisor.js?v=9ce7f8ea7d0f"></script>
-  <script defer src="js/meta.js?v=cd8ed31affbf"></script>
-  <script defer src="js/builds.js?v=68e874abd51e"></script>
-  <script defer src="js/draft.js?v=e1643ef16b2c"></script>
+  <script defer src="js/advisor.js?v=23027677946f"></script>
+  <script defer src="js/meta.js?v=7155c2e3b4e9"></script>
+  <script defer src="js/builds.js?v=b9e0a4b77081"></script>
+  <script defer src="js/draft.js?v=919e63f9fca6"></script>
 </head>
 <body>
   <main>
+    <div id="app-error" class="card app-error" role="alert" hidden></div>
+
     <header class="intro">
       <p class="eyebrow">MOBILE LEGENDS · DRAFT LAB</p>
       <h1>Помощник драфта MLBB</h1>
@@ -36,6 +41,17 @@
         <h2 id="draft-heading">Доска драфта</h2>
         <p id="progress" class="muted" role="status"></p>
       </div>
+      <div class="board-tools">
+        <label class="search-field">
+          <span>Быстрый фильтр героев (рус. / англ.)</span>
+          <span class="search-row">
+            <input id="hero-search" type="search" autocomplete="off" placeholder="Например: Фанни или Fanny">
+            <button id="hero-search-clear" type="button" hidden>Сбросить</button>
+          </span>
+        </label>
+        <p id="hero-search-status" class="muted small" role="status"></p>
+      </div>
+      <div id="draft-notice" class="undo-bar" role="status" hidden></div>
       <div id="board" class="grid"></div>
     </section>
 
@@ -52,7 +68,7 @@
       <div class="grid">
         <section class="card" aria-labelledby="counter-heading">
           <h3 id="counter-heading">Кого взять в контрпик</h3>
-          <p class="muted small">Занятые и забаненные герои исключены. При нескольких целях сравниваем сумму известных изменений винрейта, включая минусы; неизвестные пары не оцениваем.</p>
+          <p class="muted small">Занятые и забаненные герои исключены. Сначала идут кандидаты с положительной суммой известных изменений винрейта, затем непротиворечивые подсказки справочника, ниже — смешанные и минусовые суммы; неизвестные пары не оцениваем.</p>
           <div id="counter-results"></div>
         </section>
         <section class="card" aria-labelledby="synergy-heading">
@@ -68,7 +84,7 @@
         <p class="patch-badge" id="pro-patch"></p>
       </div>
       <p class="muted small">Основной ориентир — реальные турнирные пики и баны, а не общий винрейт. Архивные турниры переключаются отдельно и не влияют на текущую мету.</p>
-      <p class="pro-takeaway"><strong>На что смотреть в 2.2.23:</strong> в группе ML Masters Series Фрея и Маша получили по 26 банов на 28 карт. Уранус (18) и Нолан (17) лидировали по пикам. Для выбора героя на свою линию отфильтруйте позицию; для банов переключите сортировку. Это приоритеты одного турнира, не универсальный список банов.</p>
+      <p id="pro-takeaway" class="pro-takeaway"></p>
       <div class="filters">
         <label>Турнир<select id="pro-event"></select></label>
         <label>Позиция<select id="pro-lane"><option value="">Все позиции</option></select></label>
@@ -82,30 +98,22 @@
         </table>
       </div>
       <p class="muted small">Присутствие — доля карт, на которых героя взяли или забанили. Фильтр позиции использует рекомендации справочника, а не фактические роли игроков на турнире. Винрейт при менее чем пяти пиках отмечен как малая выборка.</p>
-      <p class="muted small"><a id="pro-source">Турнирные данные: Liquipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a><span id="pro-checked"></span></p>
-      <details>
+      <p class="muted small"><a id="pro-source" href="https://liquipedia.net/mobilelegends/" target="_blank" rel="noopener noreferrer">Турнирные данные: Liquipedia</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a><span id="pro-checked"></span></p>
+      <details id="pro-highlights-details">
         <summary>Связки и проверка на другом турнире</summary>
-        <ul class="small">
-          <li><strong>Уранус + Нолан:</strong> 8 карт в одной команде, 5 побед в группе ML Masters Series S2. Уранус + Лилия и Уранус + Эйдора: по 5 карт и 3 победы.</li>
-          <li><strong>Калеа против Урануса:</strong> команда Калеа выиграла 5 из 5 встреч. Это наблюдение, не доказанный контрпик: результат зависит и от команд, и от остальных героев.</li>
-          <li><strong>GG Gaming Festival, Мьянма (2.2.23):</strong> Калеа появилась во всех 22 картах (12 пиков, 10 банов); Аулуса взяли 14 раз и забанили 4 раза. В ML Masters Series Аулуса чаще банили (16), чем брали (5). Не объединяем эти турниры в один рейтинг.</li>
-        </ul>
-        <p class="small"><a href="https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2/Statistics/Group_Stage">Связки ML Masters Series</a> · <a href="https://liquipedia.net/mobilelegends/GG_Gaming_Festival/2026/Men/Statistics">Статистика GG Gaming Festival</a></p>
+        <ul id="pro-highlights" class="small"></ul>
+        <p id="pro-highlights-links" class="small"></p>
       </details>
-      <details>
-        <summary>Что изменилось в патче 2.2.23</summary>
-        <ul class="small">
-          <li><strong>Герои:</strong> обновили Пополя и Купу. Усилили Ксавьера, Люнокс, Фрею, Алдоса, Кайю и Мелиссу; ослабили Глу, Машу и Атласа. Изменили Лукаса, Кэрри и Урануса; у Кагуры изменения визуальные.</li>
-          <li><strong>Таланты и заклинания:</strong> перезарядка «Спринта» снизилась со 100 до 75 секунд. Concussive Blast наносит миньонам на 50% меньше урона.</li>
-          <li><strong>Поле боя «Мифической чести»:</strong> бонус золота за осадных миньонов на золотой линии вырос с 40% до 60%. У золотой башни увеличили прибавку к ОЗ и уменьшили командную награду; награду за исцеляющую черепаху на линии увеличили.</li>
-        </ul>
-        <p class="small"><a href="https://mlbbhub.com/patch-notes/original/2.2.23">Полные примечания к обновлению</a> · <a href="#meta-gear">Изменения предметов по-русски</a></p>
+      <details id="pro-patch-details">
+        <summary id="pro-patch-summary">Что изменилось в патче</summary>
+        <ul id="pro-patch-notes" class="small"></ul>
+        <p class="small"><a id="pro-patch-full-link" href="https://mlbbhub.com/patch-notes/original/2.2.23" target="_blank" rel="noopener noreferrer">Полные примечания к обновлению</a> · <a id="meta-gear-link" href="#meta-gear">Изменения предметов по-русски</a></p>
       </details>
       <details>
         <summary>Редакционный ориентир по линиям · Esports.gg</summary>
-        <p class="muted small">Список для патча 2.2.23, основанный на наблюдениях за турнирами и опыте авторов в рейтинге. Это не отдельная выборка игроков со 100+ звёздами и не данные таблицы выше.</p>
+        <p id="pro-editorial-note" class="muted small"></p>
         <div id="pro-editorial" class="editorial-grid"></div>
-        <a id="pro-editorial-source">Статья и методика</a>
+        <a id="pro-editorial-source" href="https://esports.gg/guides/mobile-legends-bang-bang/mobile-legends-hero-tier-list/" target="_blank" rel="noopener noreferrer">Статья и методика</a>
       </details>
     </section>
 
@@ -129,12 +137,12 @@
       </div>
       <details>
         <summary>Как считается тир</summary>
-        <p class="muted small">Оценка = процент побед + четверть процента банов. Пороги: S+ от 56, S от 53, A от 50,5, B от 48; ниже — C. При доле пиков меньше 0,3% герой отмечен как редкий выбор: такой винрейт стоит читать осторожнее.</p>
+        <p class="muted small">Оценка = процент побед + четверть процента банов (округляется до сотых). Пороги: S+ от 56, S от 53, A от 50,5, B от 48; ниже — C. При доле пиков меньше 0,3% герой отмечен как редкий выбор: такой винрейт стоит читать осторожнее.</p>
       </details>
       <details id="meta-gear">
         <summary>Что изменилось в предметах</summary>
         <ul id="patch-items"></ul>
-        <a id="patch-link">Полный список изменений патча</a>
+        <a id="patch-link" href="https://liquipedia.net/mobilelegends/Patch_2.2.23" target="_blank" rel="noopener noreferrer">Полный список изменений патча</a>
       </details>
     </section>
 
@@ -157,7 +165,7 @@
       <div id="comment"></div>
     </section>
     <p id="announcement" class="sr-only" role="status"></p>
-    <footer class="muted">Неофициальный помощник. Статистика пар не гарантирует победу, а сборки из гайдов можно менять под матч. <a id="source-link" href="https://github.com/achedon12/mlbb">Источник: MLBBDex</a>.</footer>
+    <footer class="muted">Неофициальный помощник. Статистика пар не гарантирует победу, а сборки из гайдов можно менять под матч. <a id="source-link" href="https://github.com/achedon12/mlbb" target="_blank" rel="noopener noreferrer">Источник: MLBBDex</a>.</footer>
     <noscript>Включи JavaScript, чтобы загрузить сборки героев и доску драфта.</noscript>
   </main>
 </body>

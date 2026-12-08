@@ -13,6 +13,7 @@ const MLBB_PRO_META = {
     to: "2026-11-30",
     games: 28,
     source: "https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2/Statistics/Group_Stage",
+    takeaway: "в группе ML Masters Series Фрейя и Маша получили по 26 банов на 28 карт. Уранус (18) и Нолан (17) лидировали по пикам. Для выбора героя на свою линию отфильтруйте позицию; для банов переключите сортировку. Это приоритеты одного турнира, не универсальный список банов.",
     stats: [
       ["uranus",18,10,6], ["nolan",17,10,4], ["bruno",13,7,5], ["atlas",13,6,10],
       ["kalea",12,7,16], ["lylia",11,6,4], ["alice",11,3,7], ["paquito",10,5,7],
@@ -30,6 +31,17 @@ const MLBB_PRO_META = {
       ["xavier",1,0,1], ["dyrroth",0,0,1], ["estes",0,0,3], ["phoveus",0,0,1], ["sora",0,0,1],
     ],
   }],
+  highlights: {
+    items: [
+      ["Уранус + Нолан", "8 карт в одной команде, 5 побед в группе ML Masters Series S2. Уранус + Лилия и Уранус + Эйдора: по 5 карт и 3 победы."],
+      ["Калеа против Урануса", "команда Калеа выиграла 5 из 5 встреч. Это наблюдение, не доказанный контрпик: результат зависит и от команд, и от остальных героев."],
+      ["GG Gaming Festival, Мьянма (2.2.23)", "Калеа появилась во всех 22 картах (12 пиков, 10 банов); Аулуса взяли 14 раз и забанили 4 раза. В ML Masters Series Аулуса чаще банили (16), чем брали (5). Не объединяем эти турниры в один рейтинг."],
+    ],
+    links: [
+      ["Связки ML Masters Series", "https://liquipedia.net/mobilelegends/ML_Masters_Series/Season_2/Statistics/Group_Stage"],
+      ["Статистика GG Gaming Festival", "https://liquipedia.net/mobilelegends/GG_Gaming_Festival/2026/Men/Statistics"],
+    ],
+  },
   editorial: {
     name: "Esports.gg",
     date: "2026-12-07",

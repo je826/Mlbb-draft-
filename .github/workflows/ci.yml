@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run JS unit, DOM, and catalog tests
+        run: node --test
+      - name: Run Python script unit tests
+        run: python3 -B -m unittest discover -s tests -p 'test_*.py' -v
+      - name: Verify asset cache hashes
+        run: python3 -B scripts/version-assets.py --check
