@@ -1,0 +1,15 @@
+{
+  "name": "mlbb-draft",
+  "private": true,
+  "description": "Неофициальный офлайн-помощник драфта Mobile Legends: Bang Bang",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "test:py": "python3 -B -m unittest discover -s tests -p 'test_*.py' -v",
+    "check:assets": "python3 -B scripts/version-assets.py --check",
+    "version:assets": "python3 -B scripts/version-assets.py",
+    "check": "npm run test && npm run test:py && npm run check:assets"
+  }
+}

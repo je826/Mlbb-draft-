@@ -8,13 +8,37 @@ const BUILD_BOOTS = [
 const MAGIC_CARRIES = new Set("aamon alice aurora cecilion chang-e cyclops esmeralda eudora faramis gord guinevere gusion harith harley joy julian kadita kagura karina kimmy lunox luo-yi lylia nana natan novaria odette pharsa selena silvanna vale valentina valir vexana xavier yve zetian zhask zhuxin".split(" "));
 const ROAM_SUPPORTS = new Set("angela diggie estes faramis floryn mathilda rafaela".split(" "));
 const ROAM_ASSASSINS = new Set(["helcurt", "natalia", "saber"]);
-const FRONTLINERS = new Set("akai barats baxia belerick carmilla chip edith fredrinn gatotkaca gloo grock hylos johnson kalea khufra lolita marcel minotaur tigreal uranus".split(" "));
+const FRONTLINERS = new Set("akai atlas barats baxia belerick carmilla chip edith franco fredrinn gatotkaca gloo grock hilda hylos johnson kalea khufra lolita marcel minotaur tigreal uranus".split(" "));
 const AUTOATTACKERS = new Set("aulus argus badang freya karrie masha minsitthar popol-and-kupa roger sun thamuz zilong".split(" "));
-const SUSTAIN_FIGHTERS = new Set("alpha alice arlott cici esmeralda fredrinn freya gloo khaleed lapu-lapu lukas ruby terizla thamuz uranus x-borg yu-zhong".split(" "));
+const PHYSICAL_CASTERS = new Set(["beatrix", "brody", "clint", "granger", "lesley"]);
+const SUSTAIN_FIGHTERS = new Set("alpha alice arlott cici esmeralda fredrinn freya gloo khaleed lapu-lapu lukas phoveus ruby terizla thamuz uranus x-borg yu-zhong".split(" "));
+const HERO_GROUPS = { MAGIC_CARRIES, ROAM_SUPPORTS, ROAM_ASSASSINS, FRONTLINERS, AUTOATTACKERS, PHYSICAL_CASTERS, SUSTAIN_FIGHTERS };
+const BRUISER_DEFENSE = new Set(["brute-force-breastplate", "oracle", "queens-wings"]);
+const DEFAULT_PURE_DEFENSE = new Set([
+  "antique-cuirass", "blade-armor", "brute-force-breastplate", "chastise-pauldron",
+  "cursed-helmet", "dominance-ice", "guardian-helmet", "immortality",
+  "oracle", "queens-wings", "radiant-armor", "thunder-belt", "valkyries-shield",
+]);
 const ANTIHEAL = ["dominance-ice", "glowing-wand", "sea-halberd"];
 const PHYSICAL_PEN = ["malefic-gun", "malefic-roar"];
+let cachedItemsMap = null;
 
-function situationalBuild(hero, [lane, , core]) {
+function resolveItemsMap(itemsById) {
+  if (itemsById) return itemsById;
+  if (!cachedItemsMap && typeof MLBB_ITEMS !== "undefined") {
+    cachedItemsMap = new Map(MLBB_ITEMS.map(item => [item.id, item]));
+  }
+  return cachedItemsMap;
+}
+
+function isPureDefense(id, itemsById) {
+  const item = itemsById?.get(id);
+  if (item) return item.tier === 3 && item.categories.length === 1 && item.categories[0] === "defense";
+  return DEFAULT_PURE_DEFENSE.has(id);
+}
+
+function situationalBuild(hero, [lane, , core], itemsById) {
+  const catalog = resolveItemsMap(itemsById);
   const tracking = new Set(core);
   const options = [];
   const notes = [];
@@ -24,11 +48,14 @@ function situationalBuild(hero, [lane, , core]) {
     options.push({ id, when, text });
   };
   const magic = MAGIC_CARRIES.has(hero);
-  const rangedPhysical = lane === "Gold" && !magic && hero !== "granger";
-  const physicalAutos = rangedPhysical || AUTOATTACKERS.has(hero);
+  const rangedPhysical = (lane === "Gold" || hero === "popol-and-kupa") && !magic && hero !== "granger";
+  const physicalAutos = (rangedPhysical && !PHYSICAL_CASTERS.has(hero)) || AUTOATTACKERS.has(hero);
   const support = lane === "Roam" && ROAM_SUPPORTS.has(hero);
-  const front = FRONTLINERS.has(hero) || (lane === "Roam" && !support && !ROAM_ASSASSINS.has(hero)) ||
-    (lane === "Exp" && core.filter(id => ["dominance-ice", "antique-cuirass", "thunder-belt", "chastise-pauldron", "radiant-armor", "valkyries-shield"].includes(id)).length >= 2);
+  const pureDefCount = core.filter(id => isPureDefense(id, catalog)).length;
+  const tankDefCount = core.filter(id => isPureDefense(id, catalog) && !BRUISER_DEFENSE.has(id)).length;
+  const front = FRONTLINERS.has(hero) ||
+    (lane === "Roam" && !support && !ROAM_ASSASSINS.has(hero)) ||
+    (lane === "Exp" && ((core.length > 0 && pureDefCount === core.length) || tankDefCount >= 2));
 
   // Don't suggest buying a second copy of a named passive.
   const antiHealCore = ANTIHEAL.find(id => tracking.has(id));
@@ -77,7 +104,7 @@ function situationalBuild(hero, [lane, , core]) {
     if (hero === "lesley") {
       offer("endless-battle", "Можешь безопасно чередовать навыки и выстрелы", "Для усиления коротких разменов: после навыка попади автоатакой и снова отойди на безопасную дистанцию.");
     }
-    if (physicalAutos && !["lesley", "granger"].includes(hero)) {
+    if (physicalAutos && !PHYSICAL_CASTERS.has(hero)) {
       offer("demon-hunter-sword", "Большой запас здоровья", "Когда успеваешь много раз ударить с руки по толстым целям: предмет добавляет урон от их текущего здоровья.");
     }
     if (!physicalAutos || ["lesley", "bruno"].includes(hero)) {
@@ -100,4 +127,8 @@ function situationalBuild(hero, [lane, , core]) {
   if (hero === "floryn") notes.push("Встроенный предмет Флорин не считается покупкой и не входит в эти три предмета.");
   if (hero === "wanwan") notes.push("Ботинки здесь необязательны: оцени, нужнее ли тебе сопротивление контролю или ещё один предмет на автоатаки.");
   return { options, notes };
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { situationalBuild, BUILD_BOOTS, HERO_GROUPS };
 }
